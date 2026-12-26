@@ -24,14 +24,17 @@ const PATTERNS = [
 ];
 
 // 긴 문자열의 각 위치에서 다시 시작하는 값 정규식 대신 키와 구분자까지만 찾는다.
-const CREDENTIAL_NAME =
-    /(?:(?:sf|sfdx|salesforce|org|oauth2?|api|db|database|user|admin|smtp)[_.-]?)?(?:(?:access|refresh|session)[_-]?token|client[_-]?secret|auth[_-]?url|password)/;
-const CREDENTIAL_KEY = new RegExp(`(?:^|[_.-])${CREDENTIAL_NAME.source}$`, 'i');
-const ASSIGNMENT = new RegExp(
-    String.raw`(?<![a-z0-9])${CREDENTIAL_NAME.source}\\*["']?\s*[:=]`,
-    'gi'
-);
+const ASSIGNMENT = /(?<![\p{L}\p{N}_.-])([\p{L}\p{N}_.-]+)\\*["']?\s*[:=]/gu;
 const BARE_VALUE = /[ \t]*(\$\{[^\r\n,]*|[\w+/=!.:$@%&*#^~?-]+)[ \t\r]*/y;
+
+// 인증 키는 접미사로 찾되, 표시·상태용 예외는 대소문자와 구분자만 달라진 전체 키에 한정한다.
+const CREDENTIAL_SUFFIX =
+    /(?:(?:access|refresh|session)[_.-]?token|client[_.-]?secret|auth[_.-]?url|password)$/i;
+const DISPLAY_KEY = /^(?:(?:has|show)[_.-]?password|has[_.-]?access[_.-]?token)$/i;
+
+function isCredentialKey(key) {
+    return CREDENTIAL_SUFFIX.test(key) && !DISPLAY_KEY.test(key);
+}
 
 // 값 전체가 참조여야 한다. 기본값·연산식·추가 문자가 있으면 실제 값으로 처리한다.
 function isPlaceholder(value) {
@@ -155,7 +158,7 @@ function scanJsonStrings(text, problems, sourceLine, level) {
         }
         const colon = skipSpace(text, end + 1);
         const hasStringValue = text[colon] === ':' && text[skipSpace(text, colon + 1)] === '"';
-        credentialLine = hasStringValue && CREDENTIAL_KEY.test(value) ? position : undefined;
+        credentialLine = hasStringValue && isCredentialKey(value) ? position : undefined;
         scan(value, problems, position, level + 1);
         i = end;
     }
@@ -199,6 +202,7 @@ function scanAssignments(text, problems, sourceLine) {
     ASSIGNMENT.lastIndex = 0;
     let match;
     while ((match = ASSIGNMENT.exec(text))) {
+        if (!isCredentialKey(match[1])) continue;
         while (offset < match.index) {
             if (text[offset++] === '\n') line++;
         }

@@ -240,30 +240,60 @@ test('accepts exact environment and secret references across JSON and quoted YAM
     }
 });
 
-test('distinguishes UI fields from short credentials and their domain prefixes', () => {
-    const labels = {
-        hasPassword: 'N',
-        showPassword: '보기',
-        passwordLabel: 'Password',
-        hasAccessToken: 'false'
-    };
-    assert.deepEqual(findProblems('a.json', JSON.stringify(labels)), []);
-    for (const [key, value] of Object.entries(labels)) {
-        assert.deepEqual(findProblems('a.yml', `${key}: "${value}"`), []);
+test('allows only exact display and state keys across case and separator variants', () => {
+    for (const [key, value] of [
+        ['hasPassword', 'N'],
+        ['has_password', 'N'],
+        ['HAS-PASSWORD', 'N'],
+        ['showPassword', '보기'],
+        ['show_password', '보기'],
+        ['Show.Password', '보기'],
+        ['hasAccessToken', 'false'],
+        ['HAS_ACCESS_TOKEN', 'false'],
+        ['passwordLabel', 'Password']
+    ]) {
+        const json = JSON.stringify({ [key]: value });
+        assert.deepEqual(findProblems('a.json', json), [], key);
+        assert.deepEqual(findProblems('a.json', JSON.stringify([json])), [], key);
+        assert.deepEqual(findProblems('a.yml', `${key}: "${value}"`), [], key);
     }
+});
+
+test('checks credential suffixes with arbitrary prefixes, including prefixes before state keys', () => {
     for (const key of [
         'password',
+        'currentPassword',
+        'newPassword',
+        'oldPassword',
+        'keystorePassword',
+        'connectedAppClientSecret',
+        'hasCurrentPassword',
+        'showKeystorePassword',
+        'customHasPassword',
+        'custom_show_password',
         'sfPassword',
         'dbPassword',
         'org.password',
         'SF_REFRESH_TOKEN',
         'SFDX_AUTH_URL',
-        'clientSecret'
+        'clientSecret',
+        'customAccessToken',
+        'customSessionToken',
+        'customRefreshToken',
+        'customAuthUrl'
     ]) {
-        assert.deepEqual(findProblems('a.json', JSON.stringify({ [key]: 'x' })), [
-            'a.json:1 인증 정보 값'
-        ]);
-        assert.deepEqual(findProblems('a.yml', `${key}: "x"`), ['a.yml:1 인증 정보 값']);
+        const json = JSON.stringify({ [key]: 'x' });
+        for (const content of [json, JSON.stringify([json]), `{"${escapeAll(key)}":"$!"}`]) {
+            assert.deepEqual(findProblems('a.json', content), ['a.json:1 인증 정보 값'], key);
+        }
+        assert.deepEqual(findProblems('a.yml', `${key}: "x"`), ['a.yml:1 인증 정보 값'], key);
+        assert.deepEqual(
+            findProblems('a.txt', `${key}=dummy-value`),
+            ['a.txt:1 인증 정보 값'],
+            key
+        );
+        const ref = JSON.stringify({ [key]: '${env:ORG_PASSWORD}' });
+        assert.deepEqual(findProblems('a.json', JSON.stringify([ref])), [], key);
     }
 });
 
