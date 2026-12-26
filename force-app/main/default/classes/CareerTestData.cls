@@ -1,5 +1,8 @@
 /**
  * 테스트용 레코드. 모든 값은 가상이다.
+ *
+ * API 67.0부터 접근 모드를 적지 않은 SOQL과 DML은 사용자 모드로 실행된다. 테스트 준비와 검증은
+ * 실행 사용자의 권한과 무관해야 하므로 시스템 모드를 명시한다.
  */
 @IsTest
 public with sharing class CareerTestData {
@@ -28,7 +31,7 @@ public with sharing class CareerTestData {
 
     public static Company__c company(String name) {
         Company__c company = new Company__c(Name = name);
-        insert company;
+        insert as system company;
         return company;
     }
 
@@ -37,13 +40,13 @@ public with sharing class CareerTestData {
             Name = name,
             Company__c = company('테스트 기업').Id
         );
-        insert posting;
+        insert as system posting;
         return posting;
     }
 
     public static Application__c application(String stage) {
         Application__c app = newApplication(stage);
-        insert app;
+        insert as system app;
         return app;
     }
 
@@ -61,7 +64,7 @@ public with sharing class CareerTestData {
             Status__c = 'Scheduled',
             Scheduled_At__c = scheduledAt
         );
-        insert interview;
+        insert as system interview;
         return interview;
     }
 }

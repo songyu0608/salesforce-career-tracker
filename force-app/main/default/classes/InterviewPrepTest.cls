@@ -24,14 +24,14 @@ private class InterviewPrepTest {
     @IsTest
     static void pastInterviewGetsNoChecklist() {
         Application__c app = CareerTestData.application(ApplicationStage.INTERVIEW);
-        insert new Interview__c(
+        insert as system new Interview__c(
             Application__c = app.Id,
             Round__c = 'First',
             Status__c = 'Completed',
             Scheduled_At__c = Datetime.now().addDays(-3)
         );
 
-        Assert.areEqual(0, [SELECT COUNT() FROM Interview_Prep_Item__c]);
+        Assert.areEqual(0, [SELECT COUNT() FROM Interview_Prep_Item__c WITH SYSTEM_MODE]);
     }
 
     @IsTest
@@ -46,16 +46,18 @@ private class InterviewPrepTest {
         Interview_Prep_Item__c item = [
             SELECT Id
             FROM Interview_Prep_Item__c
+            WITH SYSTEM_MODE
             ORDER BY Sort_Order__c
             LIMIT 1
         ];
         item.Is_Done__c = true;
-        update item;
+        update as system item;
 
         interview = [
             SELECT Prep_Done__c, Prep_Total__c, Prep_Rate__c
             FROM Interview__c
             WHERE Id = :interview.Id
+            WITH SYSTEM_MODE
         ];
         Assert.areEqual(1, interview.Prep_Done__c);
         Assert.areEqual(2, interview.Prep_Total__c);

@@ -37,7 +37,7 @@ private class ReminderTest {
         List<Reminder__c> second = ReminderService.sync(new Set<Id>{ app.Id }, TODAY);
 
         Assert.areEqual(0, second.size());
-        Assert.areEqual(1, [SELECT COUNT() FROM Reminder__c]);
+        Assert.areEqual(1, [SELECT COUNT() FROM Reminder__c WITH SYSTEM_MODE]);
     }
 
     @IsTest
@@ -46,10 +46,10 @@ private class ReminderTest {
         Application__c app = CareerTestData.application(ApplicationStage.INTERVIEW);
         CareerTestData.interview(app.Id, noonIn(1));
         Reminder__c reminder = ReminderService.sync(new Set<Id>{ app.Id }, TODAY)[0];
-        update new Reminder__c(Id = reminder.Id, Is_Dismissed__c = true);
+        update as system new Reminder__c(Id = reminder.Id, Is_Dismissed__c = true);
 
         Assert.areEqual(0, ReminderService.sync(new Set<Id>{ app.Id }, TODAY).size());
-        Assert.isTrue([SELECT Is_Dismissed__c FROM Reminder__c].Is_Dismissed__c);
+        Assert.isTrue([SELECT Is_Dismissed__c FROM Reminder__c WITH SYSTEM_MODE].Is_Dismissed__c);
     }
 
     @IsTest
@@ -60,10 +60,13 @@ private class ReminderTest {
         ReminderService.sync(new Set<Id>{ app.Id }, TODAY);
 
         interview.Scheduled_At__c = noonIn(2);
-        update interview;
+        update as system interview;
         ReminderService.sync(new Set<Id>{ app.Id }, TODAY);
 
-        Assert.areEqual(TODAY.addDays(2), [SELECT Due_Date__c FROM Reminder__c].Due_Date__c);
+        Assert.areEqual(
+            TODAY.addDays(2),
+            [SELECT Due_Date__c FROM Reminder__c WITH SYSTEM_MODE].Due_Date__c
+        );
     }
 
     @IsTest
@@ -74,27 +77,32 @@ private class ReminderTest {
         ReminderService.sync(new Set<Id>{ app.Id }, TODAY);
 
         interview.Scheduled_At__c = noonIn(1).addHours(3);
-        update interview;
+        update as system interview;
         Integer created = ReminderService.sync(new Set<Id>{ app.Id }, TODAY).size();
 
         Assert.areEqual(0, created);
-        Assert.isTrue([SELECT Message__c FROM Reminder__c].Message__c.contains('15:00'));
+        Assert.isTrue(
+            [SELECT Message__c FROM Reminder__c WITH SYSTEM_MODE].Message__c.contains('15:00')
+        );
     }
 
     @IsTest
     static void deadlineOnlyMattersBeforeApplying() {
         useRules();
         Application__c app = CareerTestData.application(ApplicationStage.PREPARING);
-        update new Job_Posting__c(Id = app.Job_Posting__c, Deadline__c = TODAY.addDays(5));
+        update as system new Job_Posting__c(
+            Id = app.Job_Posting__c,
+            Deadline__c = TODAY.addDays(5)
+        );
 
         List<Reminder__c> created = ReminderService.sync(new Set<Id>{ app.Id }, TODAY);
         Assert.areEqual(1, created.size());
         Assert.areEqual(ReminderService.TYPE_DEADLINE, created[0].Type__c);
 
         app.Stage__c = ApplicationStage.APPLIED;
-        update app;
+        update as system app;
         ReminderService.sync(new Set<Id>{ app.Id }, TODAY);
-        Assert.areEqual(0, [SELECT COUNT() FROM Reminder__c]);
+        Assert.areEqual(0, [SELECT COUNT() FROM Reminder__c WITH SYSTEM_MODE]);
     }
 
     @IsTest
@@ -103,7 +111,7 @@ private class ReminderTest {
         Application__c app = CareerTestData.newApplication(ApplicationStage.INTERVIEW);
         app.Next_Action__c = '감사 메일 보내기';
         app.Next_Action_Date__c = TODAY.addDays(-2);
-        insert app;
+        insert as system app;
 
         List<Reminder__c> created = ReminderService.sync(new Set<Id>{ app.Id }, TODAY);
 
@@ -116,7 +124,7 @@ private class ReminderTest {
         useRules();
         Application__c app = CareerTestData.newApplication(ApplicationStage.APPLIED);
         app.Stage_Changed_At__c = Datetime.now().addDays(-10);
-        insert app;
+        insert as system app;
 
         Assert.areEqual(0, ReminderService.sync(new Set<Id>{ app.Id }, TODAY.addDays(-1)).size());
         List<Reminder__c> created = ReminderService.sync(new Set<Id>{ app.Id }, TODAY);
@@ -130,7 +138,7 @@ private class ReminderTest {
         app.Stage_Changed_At__c = Datetime.now().addDays(-30);
         app.Next_Action__c = '문의하기';
         app.Next_Action_Date__c = TODAY;
-        insert app;
+        insert as system app;
 
         Assert.areEqual(0, ReminderService.sync(new Set<Id>{ app.Id }, TODAY).size());
     }
@@ -169,13 +177,16 @@ private class ReminderTest {
         active.Stage_Changed_At__c = Datetime.now().addDays(-20);
         Application__c closed = CareerTestData.newApplication(ApplicationStage.REJECTED);
         closed.Stage_Changed_At__c = Datetime.now().addDays(-20);
-        insert new List<Application__c>{ active, closed };
+        insert as system new List<Application__c>{ active, closed };
 
         Test.startTest();
         Database.executeBatch(new ReminderBatch());
         Test.stopTest();
 
-        Assert.areEqual(active.Id, [SELECT Application__c FROM Reminder__c].Application__c);
+        Assert.areEqual(
+            active.Id,
+            [SELECT Application__c FROM Reminder__c WITH SYSTEM_MODE].Application__c
+        );
     }
 
     @IsTest

@@ -17,15 +17,16 @@ private class ApplicationTriggerTest {
     static void moveRecordsHistoryWithDaysSpent() {
         Application__c app = CareerTestData.newApplication(ApplicationStage.APPLIED);
         app.Stage_Changed_At__c = Datetime.now().addDays(-6);
-        insert app;
+        insert as system app;
 
         app.Stage__c = ApplicationStage.SCREENING;
-        update app;
+        update as system app;
 
         Stage_History__c history = [
             SELECT From_Stage__c, To_Stage__c, Days_In_Previous_Stage__c
             FROM Stage_History__c
             WHERE Application__c = :app.Id AND From_Stage__c != NULL
+            WITH SYSTEM_MODE
         ];
         Assert.areEqual(ApplicationStage.APPLIED, history.From_Stage__c);
         Assert.areEqual(ApplicationStage.SCREENING, history.To_Stage__c);
@@ -38,7 +39,7 @@ private class ApplicationTriggerTest {
         Application__c app = CareerTestData.application(ApplicationStage.APPLIED);
 
         app.Priority__c = 'High';
-        update app;
+        update as system app;
 
         Assert.areEqual(1, historiesOf(app.Id).size());
     }
@@ -48,7 +49,7 @@ private class ApplicationTriggerTest {
         Application__c app = CareerTestData.application(ApplicationStage.WISHLIST);
 
         app.Stage__c = ApplicationStage.OFFER;
-        Database.SaveResult result = Database.update(app, false);
+        Database.SaveResult result = Database.update(app, false, AccessLevel.SYSTEM_MODE);
 
         Assert.isFalse(result.isSuccess());
         Assert.isTrue(result.getErrors()[0].getMessage().contains('바로 옮길 수 없습니다'));
@@ -60,7 +61,7 @@ private class ApplicationTriggerTest {
         Application__c app = CareerTestData.application(ApplicationStage.INTERVIEW);
 
         app.Stage__c = ApplicationStage.REJECTED;
-        update app;
+        update as system app;
 
         Assert.areEqual(ApplicationStage.INTERVIEW, reload(app.Id).Furthest_Stage__c);
     }
@@ -70,7 +71,7 @@ private class ApplicationTriggerTest {
         Application__c app = CareerTestData.application(ApplicationStage.INTERVIEW);
 
         app.Stage__c = ApplicationStage.SCREENING;
-        update app;
+        update as system app;
 
         Assert.areEqual(ApplicationStage.SCREENING, reload(app.Id).Furthest_Stage__c);
     }
@@ -79,10 +80,10 @@ private class ApplicationTriggerTest {
     static void reopeningKeepsFurthestStage() {
         Application__c app = CareerTestData.application(ApplicationStage.INTERVIEW);
         app.Stage__c = ApplicationStage.REJECTED;
-        update app;
+        update as system app;
 
         app.Stage__c = ApplicationStage.SCREENING;
-        update app;
+        update as system app;
 
         Assert.areEqual(ApplicationStage.INTERVIEW, reload(app.Id).Furthest_Stage__c);
     }
@@ -93,7 +94,7 @@ private class ApplicationTriggerTest {
         Application__c rejected = CareerTestData.newApplication(ApplicationStage.REJECTED);
         rejected.Applied_Date__c = Date.today().addDays(-30);
         Application__c accepted = CareerTestData.newApplication(ApplicationStage.ACCEPTED);
-        insert new List<Application__c>{ withdrawn, rejected, accepted };
+        insert as system new List<Application__c>{ withdrawn, rejected, accepted };
 
         Assert.areEqual(ApplicationStage.WISHLIST, reload(withdrawn.Id).Furthest_Stage__c);
         Assert.areEqual(ApplicationStage.APPLIED, reload(rejected.Id).Furthest_Stage__c);
@@ -108,7 +109,7 @@ private class ApplicationTriggerTest {
             Stage__c = ApplicationStage.WISHLIST
         );
 
-        Database.SaveResult result = Database.insert(second, false);
+        Database.SaveResult result = Database.insert(second, false, AccessLevel.SYSTEM_MODE);
 
         Assert.isFalse(result.isSuccess());
         Assert.isTrue(result.getErrors()[0].getMessage().contains('진행 중인 지원'));
@@ -122,7 +123,7 @@ private class ApplicationTriggerTest {
             new Application__c(Job_Posting__c = postingId, Stage__c = ApplicationStage.WISHLIST)
         };
 
-        List<Database.SaveResult> results = Database.insert(apps, false);
+        List<Database.SaveResult> results = Database.insert(apps, false, AccessLevel.SYSTEM_MODE);
 
         Assert.isTrue(results[0].isSuccess());
         Assert.isFalse(results[1].isSuccess());
@@ -132,22 +133,22 @@ private class ApplicationTriggerTest {
     static void reapplyingAfterRejectionIsAllowed() {
         Application__c first = CareerTestData.application(ApplicationStage.APPLIED);
         first.Stage__c = ApplicationStage.REJECTED;
-        update first;
+        update as system first;
 
-        insert new Application__c(
+        insert as system new Application__c(
             Job_Posting__c = first.Job_Posting__c,
             Stage__c = ApplicationStage.WISHLIST
         );
 
         // 재지원이 진행 중이면 이전 지원을 다시 열 수 없다.
         first.Stage__c = ApplicationStage.APPLIED;
-        Assert.isFalse(Database.update(first, false).isSuccess());
+        Assert.isFalse(Database.update(first, false, AccessLevel.SYSTEM_MODE).isSuccess());
     }
 
     @IsTest
     static void closingDeletesReminders() {
         Application__c app = CareerTestData.application(ApplicationStage.APPLIED);
-        insert new Reminder__c(
+        insert as system new Reminder__c(
             Application__c = app.Id,
             Type__c = ReminderService.TYPE_STALE,
             Due_Date__c = Date.today(),
@@ -155,9 +156,12 @@ private class ApplicationTriggerTest {
         );
 
         app.Stage__c = ApplicationStage.WITHDRAWN;
-        update app;
+        update as system app;
 
-        Assert.areEqual(0, [SELECT COUNT() FROM Reminder__c WHERE Application__c = :app.Id]);
+        Assert.areEqual(
+            0,
+            [SELECT COUNT() FROM Reminder__c WHERE Application__c = :app.Id WITH SYSTEM_MODE]
+        );
     }
 
     @IsTest
@@ -167,7 +171,7 @@ private class ApplicationTriggerTest {
         for (Integer i = 0; i < 200; i++) {
             postings.add(new Job_Posting__c(Name = '공고 ' + i, Company__c = companyId));
         }
-        insert postings;
+        insert as system postings;
         List<Application__c> apps = new List<Application__c>();
         for (Job_Posting__c posting : postings) {
             apps.add(
@@ -177,17 +181,17 @@ private class ApplicationTriggerTest {
                 )
             );
         }
-        insert apps;
+        insert as system apps;
 
         Test.startTest();
         for (Application__c app : apps) {
             app.Stage__c = ApplicationStage.APPLIED;
         }
-        update apps;
+        update as system apps;
         Integer queries = Limits.getQueries();
         Test.stopTest();
 
-        Assert.areEqual(400, [SELECT COUNT() FROM Stage_History__c]);
+        Assert.areEqual(400, [SELECT COUNT() FROM Stage_History__c WITH SYSTEM_MODE]);
         Assert.isTrue(queries <= 5, '레코드 수에 비례해 쿼리가 늘면 안 된다: ' + queries);
     }
 
@@ -196,6 +200,7 @@ private class ApplicationTriggerTest {
             SELECT Stage__c, Stage_Changed_At__c, Furthest_Stage__c
             FROM Application__c
             WHERE Id = :applicationId
+            WITH SYSTEM_MODE
         ];
     }
 
@@ -204,6 +209,7 @@ private class ApplicationTriggerTest {
             SELECT From_Stage__c, To_Stage__c
             FROM Stage_History__c
             WHERE Application__c = :applicationId
+            WITH SYSTEM_MODE
         ];
     }
 }

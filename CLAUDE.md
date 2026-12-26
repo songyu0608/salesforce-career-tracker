@@ -12,7 +12,7 @@ Salesforce DX 프로젝트입니다. 설계 근거는 `docs/design.md`에 있습
 ## 코드 기준
 
 - 단계 이름과 전이 규칙은 `ApplicationStage`에만 둡니다. 바꾸면 `docs/design.md`의 표와 `preview/platform/server.js`도 고칩니다.
-- 화면에서 부르는 SOQL은 `WITH USER_MODE`, DML은 `as user`를 씁니다. 시스템이 관리하는 레코드는 `as system`을 명시합니다.
+- 화면에서 부르는 SOQL은 `WITH USER_MODE`, DML은 `as user`를 씁니다. 시스템이 관리하는 레코드는 `as system`을 명시합니다. API 67.0부터 생략하면 사용자 모드이므로 테스트의 준비·검증 코드도 `as system`과 `WITH SYSTEM_MODE`를 적습니다.
 - 새 필드를 추가하면 `Career_Tracker_User` 권한 집합과 페이지 레이아웃에도 추가합니다. 필수 필드와 주종 필드는 권한 집합에 넣을 수 없습니다.
 - LWC에서 날짜만 있는 값은 `c/careerUtils`의 `toLocalDate`로 해석합니다.
 

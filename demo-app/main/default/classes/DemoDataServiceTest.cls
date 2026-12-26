@@ -4,9 +4,15 @@ private class DemoDataServiceTest {
     static void reloadBuildsConsistentDemo() {
         DemoDataService.reload();
 
-        Assert.areEqual(0, [SELECT COUNT() FROM Company__c WHERE Is_Demo__c = FALSE]);
-        Assert.areEqual(10, [SELECT COUNT() FROM Application__c]);
-        Assert.areEqual(7, [SELECT COUNT() FROM Application__c WHERE Is_Active__c = TRUE]);
+        Assert.areEqual(
+            0,
+            [SELECT COUNT() FROM Company__c WHERE Is_Demo__c = FALSE WITH SYSTEM_MODE]
+        );
+        Assert.areEqual(10, [SELECT COUNT() FROM Application__c WITH SYSTEM_MODE]);
+        Assert.areEqual(
+            7,
+            [SELECT COUNT() FROM Application__c WHERE Is_Active__c = TRUE WITH SYSTEM_MODE]
+        );
         // 면접까지 갔던 불합격 건은 전환율 집계에 남아야 한다.
         Assert.areEqual(
             1,
@@ -16,9 +22,10 @@ private class DemoDataServiceTest {
                 WHERE
                     Stage__c = :ApplicationStage.REJECTED
                     AND Furthest_Stage__c = :ApplicationStage.INTERVIEW
+                WITH SYSTEM_MODE
             ]
         );
-        Assert.areNotEqual(0, [SELECT COUNT() FROM Reminder__c]);
+        Assert.areNotEqual(0, [SELECT COUNT() FROM Reminder__c WITH SYSTEM_MODE]);
     }
 
     @IsTest
@@ -26,8 +33,8 @@ private class DemoDataServiceTest {
         DemoDataService.reload();
         DemoDataService.reload();
 
-        Assert.areEqual(5, [SELECT COUNT() FROM Company__c]);
-        Assert.areEqual(10, [SELECT COUNT() FROM Application__c]);
+        Assert.areEqual(5, [SELECT COUNT() FROM Company__c WITH SYSTEM_MODE]);
+        Assert.areEqual(10, [SELECT COUNT() FROM Application__c WITH SYSTEM_MODE]);
     }
 
     @IsTest
@@ -40,7 +47,10 @@ private class DemoDataServiceTest {
         } catch (DemoDataService.DemoDataException e) {
             Assert.isTrue(e.getMessage().contains('1건'), e.getMessage());
         }
-        Assert.areEqual(0, [SELECT COUNT() FROM Company__c WHERE Is_Demo__c = TRUE]);
+        Assert.areEqual(
+            0,
+            [SELECT COUNT() FROM Company__c WHERE Is_Demo__c = TRUE WITH SYSTEM_MODE]
+        );
     }
 
     @IsTest
@@ -50,7 +60,7 @@ private class DemoDataServiceTest {
 
         DemoDataService.clear();
 
-        Assert.areEqual(personal.Id, [SELECT Id FROM Application__c].Id);
-        Assert.areEqual(1, [SELECT COUNT() FROM Company__c]);
+        Assert.areEqual(personal.Id, [SELECT Id FROM Application__c WITH SYSTEM_MODE].Id);
+        Assert.areEqual(1, [SELECT COUNT() FROM Company__c WITH SYSTEM_MODE]);
     }
 }

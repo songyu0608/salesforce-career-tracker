@@ -9,7 +9,7 @@ private class CareerFlowTest {
         Assert.isNull(appliedDateOf(app.Id));
 
         app.Stage__c = ApplicationStage.APPLIED;
-        update app;
+        update as system app;
 
         Assert.areEqual(Date.today(), appliedDateOf(app.Id));
     }
@@ -18,7 +18,7 @@ private class CareerFlowTest {
     static void enteredAppliedDateIsKept() {
         Application__c app = CareerTestData.newApplication(ApplicationStage.APPLIED);
         app.Applied_Date__c = Date.today().addDays(-10);
-        insert app;
+        insert as system app;
 
         Assert.areEqual(Date.today().addDays(-10), appliedDateOf(app.Id));
     }
@@ -36,6 +36,7 @@ private class CareerFlowTest {
                 SELECT COUNT()
                 FROM Stage_History__c
                 WHERE Application__c = :app.Id AND To_Stage__c = :ApplicationStage.INTERVIEW
+                WITH SYSTEM_MODE
             ]
         );
     }
@@ -56,7 +57,7 @@ private class CareerFlowTest {
 
         interview.Status__c = 'Completed';
 
-        Assert.isFalse(Database.update(interview, false).isSuccess());
+        Assert.isFalse(Database.update(interview, false, AccessLevel.SYSTEM_MODE).isSuccess());
     }
 
     @IsTest
@@ -65,7 +66,7 @@ private class CareerFlowTest {
         posting.Salary_Min__c = 70000000;
         posting.Salary_Max__c = 60000000;
 
-        Assert.isFalse(Database.update(posting, false).isSuccess());
+        Assert.isFalse(Database.update(posting, false, AccessLevel.SYSTEM_MODE).isSuccess());
     }
 
     @IsTest
@@ -73,15 +74,21 @@ private class CareerFlowTest {
         Application__c app = CareerTestData.application(ApplicationStage.APPLIED);
         app.Next_Action_Date__c = Date.today();
 
-        Assert.isFalse(Database.update(app, false).isSuccess());
+        Assert.isFalse(Database.update(app, false, AccessLevel.SYSTEM_MODE).isSuccess());
     }
 
     private static Date appliedDateOf(Id applicationId) {
-        return [SELECT Applied_Date__c FROM Application__c WHERE Id = :applicationId]
+        return [
+            SELECT Applied_Date__c
+            FROM Application__c
+            WHERE Id = :applicationId
+            WITH SYSTEM_MODE
+        ]
         .Applied_Date__c;
     }
 
     private static String stageOf(Id applicationId) {
-        return [SELECT Stage__c FROM Application__c WHERE Id = :applicationId].Stage__c;
+        return [SELECT Stage__c FROM Application__c WHERE Id = :applicationId WITH SYSTEM_MODE]
+        .Stage__c;
     }
 }

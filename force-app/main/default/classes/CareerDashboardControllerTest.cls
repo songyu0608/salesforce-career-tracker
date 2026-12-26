@@ -22,7 +22,7 @@ private class CareerDashboardControllerTest {
             CareerTestData.application(ApplicationStage.APPLIED);
             Application__c rejected = CareerTestData.application(ApplicationStage.INTERVIEW);
             rejected.Stage__c = ApplicationStage.REJECTED;
-            update rejected;
+            update as system rejected;
 
             CareerDashboardController.Dashboard dashboard = CareerDashboardController.getDashboard();
 
@@ -54,7 +54,7 @@ private class CareerDashboardControllerTest {
             CareerTestData.interview(interviewing.Id, Datetime.now().addDays(10));
             CareerTestData.interview(interviewing.Id, Datetime.now().addDays(30));
             Application__c preparing = CareerTestData.application(ApplicationStage.PREPARING);
-            update new Job_Posting__c(
+            update as system new Job_Posting__c(
                 Id = preparing.Job_Posting__c,
                 Deadline__c = Date.today().addDays(4)
             );
@@ -81,7 +81,7 @@ private class CareerDashboardControllerTest {
                 Message__c = '응답 지연',
                 Unique_Key__c = 'dismiss-test'
             );
-            insert reminder;
+            insert as system reminder;
             Assert.areEqual(1, CareerDashboardController.getDashboard().reminders.size());
 
             CareerDashboardController.dismissReminder(reminder.Id);
@@ -94,7 +94,7 @@ private class CareerDashboardControllerTest {
     static void demoDataIsFlagged() {
         CareerTestData.grantAccess();
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            insert new Company__c(Name = '가상 기업', Is_Demo__c = true);
+            insert as system new Company__c(Name = '가상 기업', Is_Demo__c = true);
 
             Assert.isTrue(CareerDashboardController.getDashboard().hasDemoData);
         }
