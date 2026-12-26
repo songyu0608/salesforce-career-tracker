@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <compactLayoutAssignment>Main</compactLayoutAssignment>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>기업이 게시한 포지션. 같은 공고에는 진행 중인 지원을 하나만 둘 수 있다.</description>
+    <enableActivities>false</enableActivities>
+    <enableBulkApi>true</enableBulkApi>
+    <enableFeeds>false</enableFeeds>
+    <enableHistory>false</enableHistory>
+    <enableReports>true</enableReports>
+    <enableSearch>true</enableSearch>
+    <enableSharing>true</enableSharing>
+    <enableStreamingApi>true</enableStreamingApi>
+    <label>채용공고</label>
+    <nameField>
+        <label>공고명</label>
+        <type>Text</type>
+    </nameField>
+    <pluralLabel>채용공고</pluralLabel>
+    <searchLayouts/>
+    <sharingModel>Private</sharingModel>
+    <visibility>Public</visibility>
+</CustomObject>

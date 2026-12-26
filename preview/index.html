@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Career Tracker 화면 미리보기 (가상 데이터)</title>
+        <link rel="stylesheet" href="assets/styles/salesforce-lightning-design-system.min.css" />
+        <style>
+            html,
+            body {
+                background: #f3f3f3;
+            }
+            .preview-bar {
+                align-items: center;
+                background: #fff;
+                border-bottom: 3px solid #0b5f6b;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.25rem 1rem;
+                padding: 0.5rem 1rem;
+            }
+            .preview-bar a {
+                color: #16282c;
+                padding: 0.25rem 0;
+            }
+            .preview-bar a[aria-current] {
+                border-bottom: 3px solid #0b5f6b;
+                font-weight: 700;
+            }
+            main {
+                padding: 1.25rem 1rem;
+            }
+            #toast:empty {
+                display: none;
+            }
+            #toast {
+                background: #16282c;
+                border-radius: 0.25rem;
+                bottom: 1rem;
+                color: #fff;
+                left: 50%;
+                padding: 0.75rem 1rem;
+                position: fixed;
+                transform: translateX(-50%);
+                z-index: 9999;
+            }
+        </style>
+    </head>
+    <body>
+        <nav class="preview-bar" aria-label="화면">
+            <strong>Career Tracker</strong>
+            <a href="#dashboard">지원 현황</a>
+            <a href="#board">전형 보드</a>
+            <a href="#prep">면접 준비</a>
+        </nav>
+        <main id="view"></main>
+        <div id="toast" role="status"></div>
+        <script src="main.js"></script>
+    </body>
+</html>

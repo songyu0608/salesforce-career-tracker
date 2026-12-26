@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <compactLayoutAssignment>Main</compactLayoutAssignment>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>면접별 준비 체크리스트. 면접을 만들면 Prep_Template__mdt에서 생성된다.</description>
+    <enableActivities>false</enableActivities>
+    <enableBulkApi>true</enableBulkApi>
+    <enableFeeds>false</enableFeeds>
+    <enableHistory>false</enableHistory>
+    <enableReports>true</enableReports>
+    <enableSearch>false</enableSearch>
+    <enableSharing>true</enableSharing>
+    <enableStreamingApi>true</enableStreamingApi>
+    <label>면접 준비 항목</label>
+    <nameField>
+        <label>준비 항목</label>
+        <type>Text</type>
+    </nameField>
+    <pluralLabel>면접 준비 항목</pluralLabel>
+    <searchLayouts/>
+    <sharingModel>ControlledByParent</sharingModel>
+    <visibility>Public</visibility>
+</CustomObject>

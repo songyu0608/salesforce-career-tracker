@@ -1,0 +1,165 @@
+<template>
+    <template lwc:if={error}>
+        <div class="panel" role="alert">
+            <p class="panel-title">지원 현황을 불러오지 못했습니다</p>
+            <p>{error}</p>
+        </div>
+    </template>
+    <template lwc:if={dashboard}>
+        <header class="header">
+            <div>
+                <h1 class="headline">{headline}</h1>
+                <template lwc:if={dashboard.hasDemoData}>
+                    <p class="demo">
+                        가상 데이터로 만든 데모입니다. 실제 기업이나 지원 기록이 아닙니다.
+                    </p>
+                </template>
+            </div>
+        </header>
+
+        <section class="panel" aria-labelledby="line-title">
+            <h2 id="line-title" class="panel-title">전형 노선</h2>
+            <c-stage-line stations={dashboard.stations}></c-stage-line>
+            <p class="soft legend">
+                원 안은 지금 그 단계에 있는 지원 수, 선에 붙은 비율은 이전 단계에서 넘어온 비율,
+                평균은 단계별 체류일입니다.
+            </p>
+        </section>
+
+        <div class="columns">
+            <section class="panel" aria-labelledby="reminder-title">
+                <h2 id="reminder-title" class="panel-title">확인할 일</h2>
+                <template lwc:if={hasReminders}>
+                    <ul>
+                        <template for:each={reminders} for:item="reminder">
+                            <li key={reminder.id} class="row">
+                                <span class={reminder.dueClass}>{reminder.due}</span>
+                                <div class="row-body">
+                                    <button
+                                        type="button"
+                                        class="text-link reminder-link"
+                                        data-id={reminder.targetId}
+                                        onclick={handleOpen}
+                                    >
+                                        {reminder.message}
+                                    </button>
+                                    <p class="soft">{reminder.typeLabel}</p>
+                                </div>
+                                <lightning-button-icon
+                                    class="dismiss"
+                                    icon-name="utility:check"
+                                    variant="border-filled"
+                                    alternative-text={reminder.dismissLabel}
+                                    title="확인함"
+                                    data-id={reminder.id}
+                                    onclick={handleDismiss}
+                                ></lightning-button-icon>
+                            </li>
+                        </template>
+                    </ul>
+                </template>
+                <template lwc:else>
+                    <p class="empty soft">
+                        확인할 알림이 없습니다. 면접, 마감, 할 일 기한이 다가오면 여기에 표시됩니다.
+                    </p>
+                </template>
+            </section>
+
+            <div class="stack">
+                <section class="panel" aria-labelledby="interview-title">
+                    <h2 id="interview-title" class="panel-title">2주 안의 면접</h2>
+                    <template lwc:if={hasInterviews}>
+                        <ul>
+                            <template for:each={interviews} for:item="interview">
+                                <li key={interview.id} class="row">
+                                    <div class="row-body">
+                                        <button
+                                            type="button"
+                                            class="text-link"
+                                            data-id={interview.id}
+                                            onclick={handleOpen}
+                                        >
+                                            {interview.companyName} {interview.roundLabel}
+                                        </button>
+                                        <p class="soft">
+                                            <lightning-formatted-date-time
+                                                value={interview.scheduledAt}
+                                                month="long"
+                                                day="numeric"
+                                                weekday="short"
+                                                hour="2-digit"
+                                                minute="2-digit"
+                                            ></lightning-formatted-date-time>
+                                            <span class="format">{interview.formatLabel}</span>
+                                        </p>
+                                    </div>
+                                    <div class="prep">
+                                        <p class="soft">
+                                            준비 {interview.prepDone}/{interview.prepTotal}
+                                        </p>
+                                        <div
+                                            class="meter"
+                                            role="progressbar"
+                                            aria-label={interview.meterLabel}
+                                            aria-valuemin="0"
+                                            aria-valuemax="100"
+                                            aria-valuenow={interview.percent}
+                                            aria-valuetext={interview.prepText}
+                                        >
+                                            <div
+                                                class="meter-fill"
+                                                style={interview.meterStyle}
+                                            ></div>
+                                        </div>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:else>
+                        <p class="empty soft">
+                            예정된 면접이 없습니다. 지원 레코드에서 면접을 등록하면 준비 목록이 함께
+                            만들어집니다.
+                        </p>
+                    </template>
+                </section>
+
+                <section class="panel" aria-labelledby="deadline-title">
+                    <h2 id="deadline-title" class="panel-title">2주 안의 지원 마감</h2>
+                    <template lwc:if={hasDeadlines}>
+                        <ul>
+                            <template for:each={deadlines} for:item="deadline">
+                                <li key={deadline.applicationId} class="row">
+                                    <span class="due">{deadline.due}</span>
+                                    <div class="row-body">
+                                        <button
+                                            type="button"
+                                            class="text-link"
+                                            data-id={deadline.applicationId}
+                                            onclick={handleOpen}
+                                        >
+                                            {deadline.postingName}
+                                        </button>
+                                        <p class="soft">{deadline.companyName}</p>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:else>
+                        <p class="empty soft">2주 안에 마감되는 지원 전 공고가 없습니다.</p>
+                    </template>
+                </section>
+            </div>
+        </div>
+    </template>
+    <div class="footer">
+        <lightning-button
+            class="reload"
+            label="새로 고침"
+            icon-name="utility:refresh"
+            disabled={loading}
+            onclick={load}
+        ></lightning-button>
+    </div>
+</template>

@@ -1,0 +1,102 @@
+@IsTest
+private class CareerDashboardControllerTest {
+    @IsTest
+    static void emptyOrgReturnsZeros() {
+        CareerTestData.grantAccess();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            CareerDashboardController.Dashboard dashboard = CareerDashboardController.getDashboard();
+
+            Assert.isFalse(dashboard.hasDemoData);
+            Assert.areEqual(0, dashboard.activeCount);
+            Assert.areEqual(6, dashboard.stations.size());
+            Assert.isNull(dashboard.stations[1].passRate, '분모가 0이면 비율을 계산하지 않는다');
+        }
+    }
+
+    @IsTest
+    static void stationsAccumulateReachedApplications() {
+        CareerTestData.grantAccess();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            CareerTestData.application(ApplicationStage.WISHLIST);
+            CareerTestData.application(ApplicationStage.APPLIED);
+            CareerTestData.application(ApplicationStage.APPLIED);
+            Application__c rejected = CareerTestData.application(ApplicationStage.INTERVIEW);
+            rejected.Stage__c = ApplicationStage.REJECTED;
+            update rejected;
+
+            CareerDashboardController.Dashboard dashboard = CareerDashboardController.getDashboard();
+
+            Assert.areEqual(3, dashboard.activeCount);
+            CareerDashboardController.Station wishlist = dashboard.stations[0];
+            CareerDashboardController.Station applied = dashboard.stations[2];
+            CareerDashboardController.Station screening = dashboard.stations[3];
+            CareerDashboardController.Station interview = dashboard.stations[4];
+            Assert.areEqual(4, wishlist.reachedCount);
+            Assert.areEqual(1, wishlist.currentCount);
+            Assert.areEqual(3, applied.reachedCount);
+            Assert.areEqual(2, applied.currentCount);
+            Assert.areEqual(33, screening.passRate);
+            Assert.areEqual(1, interview.reachedCount);
+            Assert.areEqual(0, interview.currentCount);
+            Assert.isTrue(interview.averageDays == 0);
+        }
+    }
+
+    @IsTest
+    static void listsShowOnlyUpcomingItems() {
+        CareerTestData.grantAccess();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Application__c interviewing = CareerTestData.application(ApplicationStage.INTERVIEW);
+            Interview__c soon = CareerTestData.interview(
+                interviewing.Id,
+                Datetime.now().addDays(2)
+            );
+            CareerTestData.interview(interviewing.Id, Datetime.now().addDays(10));
+            CareerTestData.interview(interviewing.Id, Datetime.now().addDays(30));
+            Application__c preparing = CareerTestData.application(ApplicationStage.PREPARING);
+            update new Job_Posting__c(
+                Id = preparing.Job_Posting__c,
+                Deadline__c = Date.today().addDays(4)
+            );
+
+            CareerDashboardController.Dashboard dashboard = CareerDashboardController.getDashboard();
+
+            Assert.areEqual(1, dashboard.interviewsThisWeek);
+            Assert.areEqual(2, dashboard.interviews.size());
+            Assert.areEqual(soon.Id, dashboard.interviews[0].id);
+            Assert.areEqual(1, dashboard.deadlines.size());
+            Assert.areEqual(preparing.Id, dashboard.deadlines[0].applicationId);
+        }
+    }
+
+    @IsTest
+    static void dismissedReminderDisappears() {
+        CareerTestData.grantAccess();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Application__c app = CareerTestData.application(ApplicationStage.APPLIED);
+            Reminder__c reminder = new Reminder__c(
+                Application__c = app.Id,
+                Type__c = ReminderService.TYPE_STALE,
+                Due_Date__c = Date.today(),
+                Message__c = '응답 지연',
+                Unique_Key__c = 'dismiss-test'
+            );
+            insert reminder;
+            Assert.areEqual(1, CareerDashboardController.getDashboard().reminders.size());
+
+            CareerDashboardController.dismissReminder(reminder.Id);
+
+            Assert.areEqual(0, CareerDashboardController.getDashboard().reminders.size());
+        }
+    }
+
+    @IsTest
+    static void demoDataIsFlagged() {
+        CareerTestData.grantAccess();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            insert new Company__c(Name = '가상 기업', Is_Demo__c = true);
+
+            Assert.isTrue(CareerDashboardController.getDashboard().hasDemoData);
+        }
+    }
+}

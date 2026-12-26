@@ -1,0 +1,37 @@
+# Salesforce CLI가 저장하는 org 연결 정보와 캐시
+.sf/
+.sfdx/
+.localdevserver/
+deploy-options.json
+
+# 인증 정보
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+*.p12
+*.jks
+*authurl*
+*auth-url*
+
+# 개인 데이터. 실제 지원 기록은 이 폴더에만 둔다.
+/private/
+/data/
+*.csv
+*.xls
+*.xlsx
+
+# 빌드·테스트 산출물
+node_modules/
+coverage/
+preview/dist/
+.eslintcache
+*.log
+
+# OS·에디터
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

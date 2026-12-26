@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Required_Skills__c</fullName>
+    <length>5000</length>
+    <visibleLines>4</visibleLines>
+    <label>요구 역량</label>
+    <type>LongTextArea</type>
+</CustomField>
