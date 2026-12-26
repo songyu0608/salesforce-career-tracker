@@ -96,6 +96,67 @@ test('reports a token inside JSON stored as a string', () => {
     assert.deepEqual(findProblems('log.json', content), ['log.json:1 인증 정보 값']);
 });
 
+test('checks decoded keys and strings throughout JSON and keeps source lines', () => {
+    const key = escapeAll('password');
+    const phone = join('010', '\t1234', '\t5678');
+    const email = join('synth', '@', 'example.invalid');
+    const body = JSON.stringify({ [join('access', 'Token')]: 'dummy-value' });
+    const content = [
+        '[',
+        `  {"${key}":`,
+        '    "$!"},',
+        `  {"notes": ["${escapeAll(phone)}", "\\n${escapeAll(body)}"]},`,
+        `  {"${escapeAll(email)}": null}`,
+        ']'
+    ].join('\r\n');
+    assert.doesNotThrow(() => JSON.parse(content));
+    assert.deepEqual(findProblems('a.json', content).sort(), [
+        'a.json:2 인증 정보 값',
+        'a.json:4 인증 정보 값',
+        'a.json:4 휴대전화 번호',
+        'a.json:5 이메일 주소'
+    ]);
+});
+
+test('only exempts complete placeholders in JSON credential strings', () => {
+    const key = join('pass', 'word');
+    for (const value of ['$!', '$2!', '$ecretvalue', '${dummy-literal!}', '${VAR}suffix', '${}']) {
+        for (const encoded of [value, escapeAll(value)]) {
+            assert.deepEqual(findProblems('a.json', `{"${key}":"${encoded}"}`), [
+                'a.json:1 인증 정보 값'
+            ]);
+        }
+    }
+    for (const value of [
+        '',
+        '<비밀번호>',
+        '$ORG_PASSWORD',
+        '${orgPassword}',
+        '${{ secrets.ORG_PASSWORD }}',
+        '${{\tsecrets.ORG_PASSWORD\t}}'
+    ]) {
+        for (const encoded of [JSON.stringify(value).slice(1, -1), escapeAll(value)]) {
+            assert.deepEqual(findProblems('a.json', `{"${key}":"${encoded}"}`), []);
+        }
+    }
+});
+
+test('keeps duplicate keys and does not pair unrelated strings', () => {
+    const key = escapeAll('password');
+    const duplicate = `{"${key}":"$!", "${key}":""}`;
+    assert.deepEqual(findProblems('a.json', duplicate), ['a.json:1 인증 정보 값']);
+    const unrelated = `[{"${key}":null},{"${key}":["label"]},"${key}","label"]`;
+    assert.deepEqual(findProblems('a.json', unrelated), []);
+});
+
+test('keeps raw checks on invalid JSON and non-JSON without leaking parser input', () => {
+    const content = `{"${escapeAll('refreshToken')}":"dummy-value",`;
+    for (const file of ['partial.json', 'notes.md']) {
+        assert.deepEqual(findProblems(file, content), [`${file}:1 인증 정보 값`]);
+        assert.deepEqual(findProblems(file, '{"note":"dummy-value",'), []);
+    }
+});
+
 test('reports passwords that start with a dollar sign', () => {
     const key = join('pass', 'word');
     for (const line of [

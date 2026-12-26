@@ -28,11 +28,17 @@ const PATTERNS = [
  * 토큰이나 비밀번호 키 뒤의 값. JSON은 키와 값 사이에서 줄을 바꿀 수 있어 파일 전체에서 찾는다.
  * JSON 문자열 안에 든 JSON도 찾도록 따옴표 앞의 역슬래시를 허용한다.
  */
-const CREDENTIAL =
-    /(?:(?:access|refresh|session)[_-]?token|client[_-]?secret|auth[_-]?url|password)\\*["']?\s*[:=](?:\s*\\*(["'])(?<quoted>(?:\\.|(?!\1)[^\\\n]){4,})\1|[ \t]*(?<bare>[\w+/=!.:$@%&*#^~?-]{8,})[ \t\r]*$)/gim;
+const CREDENTIAL_NAME =
+    /(?:(?:access|refresh|session)[_-]?token|client[_-]?secret|auth[_-]?url|password)/;
+const CREDENTIAL_KEY = new RegExp(`${CREDENTIAL_NAME.source}$`, 'i');
+const CREDENTIAL = new RegExp(
+    String.raw`${CREDENTIAL_NAME.source}\\*["']?\s*[:=](?:\s*\\*(["'])(?<quoted>(?:\\.|(?!\1)[^\\\n]){4,})\1|[ \t]*(?<bare>[\w+/=!.:$@%&*#^~?-]{8,})[ \t\r]*$)`,
+    'gim'
+);
 
-/** 실제 값이 아닌 자리 표시: <설명>, $VARIABLE, ${변수}, ${{ 식 }} */
-const PLACEHOLDER = /^(<[^>]*>|\$[A-Z_][A-Z0-9_]*|\$\{.*\})$/;
+/** <설명>, $VARIABLE, ${변수}, ${{ secrets.VARIABLE }}처럼 값 전체가 자리 표시인 경우만 허용한다. */
+const PLACEHOLDER =
+    /^(?:<[^<>]+>|\$[A-Z_][A-Z0-9_]*|\$\{[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\}|\$\{\{\s*[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\s*\}\})$/;
 
 /** 의존성 목록에는 패키지 작성자 정보가 들어갈 수 있어 내용 검사에서 뺀다. */
 const SKIP_CONTENT = /(^|\/)package-lock\.json$|\.(png|jpe?g|gif|ico|woff2?)$/i;
@@ -45,25 +51,65 @@ export function findProblems(file, content) {
         return [];
     }
     // 이스케이프를 푼 내용도 검사하되 원문 검사를 대신하지는 않는다. 같은 문제는 한 번만 알린다.
-    const problems = [content, decodeEscapes(content)].flatMap(findInText);
-    return [...new Set(problems)].map((problem) => `${file}:${problem}`);
+    const problems = new Set();
+    const textToScan = checkJsonStrings(content, problems);
+    for (const text of new Set([textToScan, decodeEscapes(textToScan)])) {
+        findInText(text, problems);
+    }
+    return [...problems].map((problem) => `${file}:${problem}`);
 }
 
 /** 찾은 값 자체는 CI 로그에 남지 않도록 줄 번호와 종류만 돌려준다. */
-function findInText(text) {
-    const found = text
-        .split('\n')
-        .flatMap((line, index) =>
-            PATTERNS.filter(([, pattern]) => pattern.test(line)).map(
-                ([name]) => `${index + 1} ${name}`
-            )
-        );
+function findInText(text, problems, sourceLine) {
+    text.split('\n').forEach((line, index) => {
+        for (const [name, pattern] of PATTERNS) {
+            if (pattern.test(line)) {
+                problems.add(`${sourceLine ?? index + 1} ${name}`);
+            }
+        }
+    });
     for (const { index, groups } of text.matchAll(CREDENTIAL)) {
         if (!PLACEHOLDER.test(groups.quoted ?? groups.bare)) {
-            found.push(`${text.slice(0, index).split('\n').length} 인증 정보 값`);
+            problems.add(`${sourceLine ?? text.slice(0, index).split('\n').length} 인증 정보 값`);
         }
     }
-    return found;
+}
+
+/**
+ * JSON.parse 결과에는 줄 번호와 중복 키가 남지 않는다. 문법을 확인한 뒤 모든 깊이의
+ * 문자열을 원문 순서대로 파싱한다. 콜론 다음이 문자열일 때만 바로 다음 값과 짝짓는다.
+ */
+function checkJsonStrings(text, problems) {
+    if (!/^\s*[{["]/.test(text)) {
+        return text;
+    }
+    try {
+        JSON.parse(text);
+    } catch {
+        // 문법 오류에는 입력이 포함될 수 있다. 오류를 출력하지 않고 원문 검사만 유지한다.
+        return text;
+    }
+    let line = 1;
+    let credentialLine;
+    const tokens = /\n|("(?:[^"\\]|\\.)*")(\s*:\s*(?="))?/g;
+    return text.replace(tokens, (token, quoted, beforeValue) => {
+        if (!quoted) {
+            line++;
+            return token;
+        }
+        const value = JSON.parse(quoted);
+        findInText(value, problems, line);
+        const placeholder = credentialLine && PLACEHOLDER.test(value);
+        if (credentialLine && value && !placeholder) {
+            problems.add(`${credentialLine} 인증 정보 값`);
+        }
+        credentialLine = beforeValue && CREDENTIAL_KEY.test(value) ? line : undefined;
+        if (beforeValue) {
+            line += beforeValue.split('\n').length - 1;
+        }
+        // 원문 검사에서 이스케이프된 자리 표시를 비밀번호로 오인하지 않게 한다.
+        return placeholder && token.includes('\\') ? '""' : token;
+    });
 }
 
 /**
