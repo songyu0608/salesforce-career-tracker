@@ -26,10 +26,13 @@ const PATTERNS = [
 
 /**
  * 토큰이나 비밀번호 키 뒤의 값. JSON은 키와 값 사이에서 줄을 바꿀 수 있어 파일 전체에서 찾는다.
- * <설명>, ${변수}, 함수 호출처럼 실제 값이 아닌 것은 제외한다.
+ * JSON 문자열 안에 든 JSON도 찾도록 따옴표 앞의 역슬래시를 허용한다.
  */
 const CREDENTIAL =
-    /(?:(?:access|refresh|session)[_-]?token|client[_-]?secret|auth[_-]?url|password)["']?\s*[:=](?:\s*(["'])(?![<$])(?:\\.|(?!\1)[^\\\n]){4,}\1|[ \t]*[\w+/=!.:-]{8,}[ \t\r]*$)/gim;
+    /(?:(?:access|refresh|session)[_-]?token|client[_-]?secret|auth[_-]?url|password)\\*["']?\s*[:=](?:\s*\\*(["'])(?<quoted>(?:\\.|(?!\1)[^\\\n]){4,})\1|[ \t]*(?<bare>[\w+/=!.:$@%&*#^~?-]{8,})[ \t\r]*$)/gim;
+
+/** 실제 값이 아닌 자리 표시: <설명>, $VARIABLE, ${변수}, ${{ 식 }} */
+const PLACEHOLDER = /^(<[^>]*>|\$[A-Z_][A-Z0-9_]*|\$\{.*\})$/;
 
 /** 의존성 목록에는 패키지 작성자 정보가 들어갈 수 있어 내용 검사에서 뺀다. */
 const SKIP_CONTENT = /(^|\/)package-lock\.json$|\.(png|jpe?g|gif|ico|woff2?)$/i;
@@ -41,15 +44,39 @@ export function findProblems(file, content) {
     if (SKIP_CONTENT.test(file)) {
         return [];
     }
-    const found = content
+    // 이스케이프를 푼 내용도 검사하되 원문 검사를 대신하지는 않는다. 같은 문제는 한 번만 알린다.
+    const problems = [content, decodeEscapes(content)].flatMap(findInText);
+    return [...new Set(problems)].map((problem) => `${file}:${problem}`);
+}
+
+/** 찾은 값 자체는 CI 로그에 남지 않도록 줄 번호와 종류만 돌려준다. */
+function findInText(text) {
+    const found = text
         .split('\n')
         .flatMap((line, index) =>
-            PATTERNS.filter(([, pattern]) => pattern.test(line)).map(([name]) => [index + 1, name])
+            PATTERNS.filter(([, pattern]) => pattern.test(line)).map(
+                ([name]) => `${index + 1} ${name}`
+            )
         );
-    for (const { index } of content.matchAll(CREDENTIAL)) {
-        found.push([content.slice(0, index).split('\n').length, '인증 정보 값']);
+    for (const { index, groups } of text.matchAll(CREDENTIAL)) {
+        if (!PLACEHOLDER.test(groups.quoted ?? groups.bare)) {
+            found.push(`${text.slice(0, index).split('\n').length} 인증 정보 값`);
+        }
     }
-    return found.map(([line, name]) => `${file}:${line} ${name}`);
+    return found;
+}
+
+/**
+ * JSON의 유니코드 이스케이프와 \/를 푼다. 파싱하지 않고 제자리에서 바꾸므로 줄 번호가 유지되고
+ * 문법이 깨진 파일에도 적용된다. 문자열 경계가 달라지는 따옴표, 역슬래시, 제어 문자는 그대로 둔다.
+ */
+function decodeEscapes(text) {
+    return text
+        .replace(/\\+u([0-9a-f]{4})/gi, (escaped, code) => {
+            const char = String.fromCharCode(parseInt(code, 16));
+            return char < ' ' || `"'\\`.includes(char) ? escaped : char;
+        })
+        .replace(/\\+\//g, '/');
 }
 
 function trackedFiles() {
