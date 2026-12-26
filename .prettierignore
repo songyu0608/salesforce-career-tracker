@@ -1,0 +1,4 @@
+node_modules/
+coverage/
+preview/dist/
+package-lock.json

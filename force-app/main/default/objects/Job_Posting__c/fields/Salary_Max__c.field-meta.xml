@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Salary_Max__c</fullName>
+    <precision>18</precision>
+    <scale>0</scale>
+    <label>연봉 상한</label>
+    <type>Currency</type>
+</CustomField>

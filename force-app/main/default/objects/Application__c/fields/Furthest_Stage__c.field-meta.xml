@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Furthest_Stage__c</fullName>
+    <description>ApplicationTrigger가 계산한다. SOQL GROUP BY에 쓰려고 Number가 아닌 Picklist로 둔다.</description>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetName>Application_Stage</valueSetName>
+    </valueSet>
+    <inlineHelpText>전환율 집계에 쓴다. 불합격이어도 어디까지 갔는지 남는다.</inlineHelpText>
+    <label>최고 도달 단계</label>
+    <type>Picklist</type>
+</CustomField>

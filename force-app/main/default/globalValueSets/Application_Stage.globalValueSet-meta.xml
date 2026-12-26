@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GlobalValueSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <customValue>
+        <fullName>Wishlist</fullName>
+        <default>false</default>
+        <label>관심</label>
+    </customValue>
+    <customValue>
+        <fullName>Preparing</fullName>
+        <default>false</default>
+        <label>지원 준비</label>
+    </customValue>
+    <customValue>
+        <fullName>Applied</fullName>
+        <default>false</default>
+        <label>지원 완료</label>
+    </customValue>
+    <customValue>
+        <fullName>Screening</fullName>
+        <default>false</default>
+        <label>서류 심사</label>
+    </customValue>
+    <customValue>
+        <fullName>Interview</fullName>
+        <default>false</default>
+        <label>면접</label>
+    </customValue>
+    <customValue>
+        <fullName>Offer</fullName>
+        <default>false</default>
+        <label>오퍼</label>
+    </customValue>
+    <customValue>
+        <fullName>Accepted</fullName>
+        <default>false</default>
+        <label>입사 확정</label>
+    </customValue>
+    <customValue>
+        <fullName>Rejected</fullName>
+        <default>false</default>
+        <label>불합격</label>
+    </customValue>
+    <customValue>
+        <fullName>Withdrawn</fullName>
+        <default>false</default>
+        <label>지원 철회</label>
+    </customValue>
+    <description>전형 단계. 순서와 전이 규칙은 Apex 클래스 ApplicationStage가 관리한다.</description>
+    <masterLabel>Application Stage</masterLabel>
+    <sorted>false</sorted>
+</GlobalValueSet>

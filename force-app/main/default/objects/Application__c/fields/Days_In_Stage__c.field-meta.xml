@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Days_In_Stage__c</fullName>
+    <formula>IF(ISBLANK(Stage_Changed_At__c), 0, FLOOR(NOW() - Stage_Changed_At__c))</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <precision>18</precision>
+    <scale>0</scale>
+    <label>현재 단계 경과일</label>
+    <type>Number</type>
+</CustomField>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Applied_Date__c</fullName>
+    <inlineHelpText>지원 완료 단계로 옮기면 Flow가 오늘 날짜를 채운다.</inlineHelpText>
+    <label>지원일</label>
+    <type>Date</type>
+</CustomField>

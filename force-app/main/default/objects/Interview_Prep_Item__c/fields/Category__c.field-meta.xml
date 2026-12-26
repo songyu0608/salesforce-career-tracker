@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Category__c</fullName>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Research</fullName>
+                <default>false</default>
+                <label>기업 조사</label>
+            </value>
+            <value>
+                <fullName>Question</fullName>
+                <default>true</default>
+                <label>예상 질문</label>
+            </value>
+            <value>
+                <fullName>Technical</fullName>
+                <default>false</default>
+                <label>기술 점검</label>
+            </value>
+            <value>
+                <fullName>Reverse_Question</fullName>
+                <default>false</default>
+                <label>역질문</label>
+            </value>
+            <value>
+                <fullName>Logistics</fullName>
+                <default>false</default>
+                <label>당일 준비</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+    <label>분류</label>
+    <required>true</required>
+    <type>Picklist</type>
+</CustomField>

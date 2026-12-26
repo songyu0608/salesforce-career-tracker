@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Interview__c</fullName>
+    <referenceTo>Interview__c</referenceTo>
+    <relationshipLabel>준비 항목</relationshipLabel>
+    <relationshipName>Prep_Items</relationshipName>
+    <relationshipOrder>0</relationshipOrder>
+    <reparentableMasterDetail>false</reparentableMasterDetail>
+    <writeRequiresMasterRead>false</writeRequiresMasterRead>
+    <label>면접</label>
+    <type>MasterDetail</type>
+</CustomField>

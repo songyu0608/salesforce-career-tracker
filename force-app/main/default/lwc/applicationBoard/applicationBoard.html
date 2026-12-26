@@ -1,0 +1,168 @@
+<template>
+    <header class="header">
+        <h1 class="headline">전형 보드</h1>
+        <template lwc:if={isVisible}>
+            <lightning-button
+                class="new"
+                variant="brand"
+                label="지원 추가"
+                icon-name="utility:add"
+                onclick={handleNew}
+            ></lightning-button>
+        </template>
+    </header>
+    <template lwc:if={error}>
+        <div class="panel" role="alert">
+            <p class="panel-title">전형 보드를 불러오지 못했습니다</p>
+            <p>{error}</p>
+        </div>
+    </template>
+    <template lwc:if={isMixed}>
+        <c-mixed-data-notice></c-mixed-data-notice>
+    </template>
+    <template lwc:elseif={board}>
+        <template lwc:if={isEmpty}>
+            <p class="panel">
+                아직 지원이 없습니다. 기업과 채용공고를 등록한 뒤 지원을 추가하면 단계별로
+                표시됩니다.
+            </p>
+        </template>
+        <div class="board">
+            <template lwc:if={saving}>
+                <lightning-spinner alternative-text="저장 중" size="small"></lightning-spinner>
+            </template>
+            <div class="pipeline">
+                <template for:each={pipeline} for:item="stage">
+                    <section
+                        key={stage.value}
+                        class={stage.className}
+                        aria-label={stage.label}
+                        data-stage={stage.value}
+                        ondragover={handleDragOver}
+                        ondrop={handleDrop}
+                    >
+                        <h2 class="stage-title">
+                            {stage.label} <span class="count">{stage.count}</span>
+                        </h2>
+                        <template for:each={stage.cards} for:item="card">
+                            <article
+                                key={card.id}
+                                class={card.className}
+                                draggable="true"
+                                data-id={card.id}
+                                ondragstart={handleDragStart}
+                                ondragend={handleDragEnd}
+                            >
+                                <div class="card-head">
+                                    <button
+                                        type="button"
+                                        class="text-link card-link"
+                                        data-id={card.id}
+                                        onclick={handleOpen}
+                                    >
+                                        {card.companyName}
+                                    </button>
+                                    <lightning-button-menu
+                                        alternative-text={card.menuLabel}
+                                        icon-size="x-small"
+                                        menu-alignment="auto"
+                                        data-id={card.id}
+                                        onselect={handleMenuSelect}
+                                    >
+                                        <template for:each={card.moves} for:item="move">
+                                            <lightning-menu-item
+                                                key={move.value}
+                                                value={move.value}
+                                                label={move.label}
+                                            ></lightning-menu-item>
+                                        </template>
+                                    </lightning-button-menu>
+                                </div>
+                                <p class="posting">{card.postingName}</p>
+                                <p class="soft">
+                                    {card.stay}<template lwc:if={card.isHighPriority}
+                                        >, 우선순위 높음</template
+                                    >
+                                </p>
+                                <template lwc:if={card.nextInterviewAt}>
+                                    <p class="next">
+                                        <span class="next-label">면접</span>
+                                        <lightning-formatted-date-time
+                                            value={card.nextInterviewAt}
+                                            month="numeric"
+                                            day="numeric"
+                                            weekday="short"
+                                            hour="2-digit"
+                                            minute="2-digit"
+                                        ></lightning-formatted-date-time>
+                                    </p>
+                                </template>
+                                <template lwc:if={card.nextAction}>
+                                    <p class="next">
+                                        <span>{card.nextAction}</span>
+                                        <template lwc:if={card.due}>
+                                            <span class={card.dueClass}>{card.due}</span>
+                                        </template>
+                                    </p>
+                                </template>
+                            </article>
+                        </template>
+                    </section>
+                </template>
+            </div>
+            <div class="outcomes">
+                <template for:each={outcomes} for:item="stage">
+                    <section
+                        key={stage.value}
+                        class={stage.className}
+                        aria-label={stage.label}
+                        data-stage={stage.value}
+                        ondragover={handleDragOver}
+                        ondrop={handleDrop}
+                    >
+                        <h2 class="stage-title">
+                            {stage.label} <span class="count">{stage.count}</span>
+                        </h2>
+                        <template for:each={stage.cards} for:item="card">
+                            <article
+                                key={card.id}
+                                class={card.className}
+                                draggable="true"
+                                data-id={card.id}
+                                ondragstart={handleDragStart}
+                                ondragend={handleDragEnd}
+                            >
+                                <div class="card-head">
+                                    <button
+                                        type="button"
+                                        class="text-link card-link"
+                                        data-id={card.id}
+                                        onclick={handleOpen}
+                                    >
+                                        {card.companyName}
+                                    </button>
+                                    <lightning-button-menu
+                                        alternative-text={card.menuLabel}
+                                        icon-size="x-small"
+                                        menu-alignment="auto"
+                                        data-id={card.id}
+                                        onselect={handleMenuSelect}
+                                    >
+                                        <template for:each={card.moves} for:item="move">
+                                            <lightning-menu-item
+                                                key={move.value}
+                                                value={move.value}
+                                                label={move.label}
+                                            ></lightning-menu-item>
+                                        </template>
+                                    </lightning-button-menu>
+                                </div>
+                                <p class="posting">{card.postingName}</p>
+                            </article>
+                        </template>
+                    </section>
+                </template>
+            </div>
+        </div>
+    </template>
+</template>
