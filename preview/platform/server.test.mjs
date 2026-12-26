@@ -18,15 +18,21 @@ test('dashboard preparation follows the checklist of each interview', async () =
     assert.deepEqual(other, before.interviews[1]);
 });
 
-test('closing an application hides its interview', async () => {
+test('closing an application removes its interview and reminders', async () => {
     const { cards } = await getBoard();
     const card = cards.find(({ nextInterviewAt }) => nextInterviewAt);
+    const before = (await getDashboard()).reminders;
+    assert.ok(before.some(({ type }) => type === 'Interview'));
 
     await moveStage({ applicationId: card.id, toStage: 'Withdrawn' });
 
     const dashboard = await getDashboard();
     assert.equal(dashboard.interviews.length, 1);
     assert.equal(dashboard.interviewsThisWeek, 1);
+    assert.deepEqual(
+        dashboard.reminders,
+        before.filter(({ type }) => type !== 'Interview')
+    );
     const moved = (await getBoard()).cards.find(({ id }) => id === card.id);
     assert.equal(moved.nextInterviewAt, undefined);
 });

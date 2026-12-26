@@ -53,12 +53,32 @@ test('reports token values stored under a credential key', () => {
     }
 });
 
+test('reports a token no matter how the JSON is laid out', () => {
+    const key = join('"refresh', 'Token"');
+    const layouts = [
+        `{${key}:"dummy-value"}`,
+        `{\n  ${key}:\n    "dummy-value"\n}`,
+        `{\r\n  ${key}\r\n  :\r\n  "dummy-value"\r\n}`,
+        `{\n  ${key}: "d'ummy \\"value\\""\n}`
+    ];
+    for (const content of layouts) {
+        const line = content.slice(0, content.indexOf(key)).split('\n').length;
+        assert.deepEqual(
+            findProblems('config.json', content),
+            [`config.json:${line} 인증 정보 값`],
+            content
+        );
+    }
+});
+
 test('allows credential keys without a real value', () => {
     const lines = [
         '"refreshToken": ""',
         '"accessToken": "<발급받은 값>"',
         'SFDX_AUTH_URL=${{ secrets.AUTH_URL }}',
-        'const accessToken = readToken();'
+        'const accessToken = readToken();',
+        '"refreshToken":\n    ""',
+        'password:\n    description: 가상 값'
     ];
     for (const line of lines) {
         assert.deepEqual(findProblems('README.md', line), [], line);

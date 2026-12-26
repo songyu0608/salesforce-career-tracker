@@ -21,13 +21,15 @@ const PATTERNS = [
         'Salesforce 조직 주소',
         /https:\/\/[\w-]+(\.[\w-]+)*\.(my\.salesforce|lightning\.force)\.com/i
     ],
-    [
-        '인증 정보 값',
-        // 키 이름 뒤의 값을 찾는다. <설명>, ${변수}, 함수 호출처럼 실제 값이 아닌 것은 제외한다.
-        /((access|refresh|session)[_-]?token|client[_-]?secret|auth[_-]?url|password)["']?\s*[:=]\s*(["'][^"'<$][^"']{3,}["']|[\w+/=!.:-]{8,}\s*$)/i
-    ],
     ['개인 키', /-----BEGIN [A-Z ]*PRIVATE KEY-----/]
 ];
+
+/**
+ * 토큰이나 비밀번호 키 뒤의 값. JSON은 키와 값 사이에서 줄을 바꿀 수 있어 파일 전체에서 찾는다.
+ * <설명>, ${변수}, 함수 호출처럼 실제 값이 아닌 것은 제외한다.
+ */
+const CREDENTIAL =
+    /(?:(?:access|refresh|session)[_-]?token|client[_-]?secret|auth[_-]?url|password)["']?\s*[:=](?:\s*(["'])(?![<$])(?:\\.|(?!\1)[^\\\n]){4,}\1|[ \t]*[\w+/=!.:-]{8,}[ \t\r]*$)/gim;
 
 /** 의존성 목록에는 패키지 작성자 정보가 들어갈 수 있어 내용 검사에서 뺀다. */
 const SKIP_CONTENT = /(^|\/)package-lock\.json$|\.(png|jpe?g|gif|ico|woff2?)$/i;
@@ -39,13 +41,15 @@ export function findProblems(file, content) {
     if (SKIP_CONTENT.test(file)) {
         return [];
     }
-    return content
+    const found = content
         .split('\n')
         .flatMap((line, index) =>
-            PATTERNS.filter(([, pattern]) => pattern.test(line)).map(
-                ([name]) => `${file}:${index + 1} ${name}`
-            )
+            PATTERNS.filter(([, pattern]) => pattern.test(line)).map(([name]) => [index + 1, name])
         );
+    for (const { index } of content.matchAll(CREDENTIAL)) {
+        found.push([content.slice(0, index).split('\n').length, '인증 정보 값']);
+    }
+    return found.map(([line, name]) => `${file}:${line} ${name}`);
 }
 
 function trackedFiles() {

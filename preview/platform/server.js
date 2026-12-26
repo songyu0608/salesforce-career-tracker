@@ -92,12 +92,19 @@ const cards = [
 }));
 
 let reminders = [
-    ['Next_Action', '할 일 기한', '가상모빌리티 이력서에 자동화 사례 추가', 1],
-    ['Interview', '면접 임박', '샘플클라우드 2차 면접 15:00', 2],
-    ['Deadline', '공고 마감 임박', '가상모빌리티 CRM 시스템 담당자 지원 마감', 4],
-    ['Stale', '응답 지연', '예시파이낸스 지원 완료 단계에서 10일 이상 변동 없음', -3]
+    ['application-4', 'Next_Action', '할 일 기한', '가상모빌리티 이력서에 자동화 사례 추가', 1],
+    ['application-0', 'Interview', '면접 임박', '샘플클라우드 2차 면접 15:00', 2],
+    ['application-4', 'Deadline', '공고 마감 임박', '가상모빌리티 CRM 시스템 담당자 지원 마감', 4],
+    [
+        'application-6',
+        'Stale',
+        '응답 지연',
+        '예시파이낸스 지원 완료 단계에서 10일 이상 변동 없음',
+        -3
+    ]
 ]
-    .map(([type, typeLabel, message, days]) => ({
+    .map(([applicationId, type, typeLabel, message, days]) => ({
+        applicationId,
         id: `reminder-${type}`,
         targetId: 'preview',
         type,
@@ -227,6 +234,10 @@ export async function moveStage({ applicationId, toStage }) {
         card.furthest = toStage;
     } else if (toStage === 'Accepted') {
         card.furthest = 'Offer';
+    }
+    if (target.closed) {
+        // ApplicationTriggerHandler와 같이 종료된 지원의 알림을 바로 지운다.
+        reminders = reminders.filter((reminder) => reminder.applicationId !== applicationId);
     }
     card.stage = toStage;
     card.daysInStage = 0;
