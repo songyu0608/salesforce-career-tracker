@@ -213,3 +213,95 @@ test('reports Salesforce CLI credential files', () => {
         assert.equal(findProblems(file, '').length, 1, file);
     }
 });
+
+test('accepts exact environment and secret references across JSON and quoted YAML', () => {
+    const key = join('pass', 'word');
+    for (const ref of ['${env:ORG_PASSWORD}', "${{ secrets['ORG_PASSWORD'] }}"]) {
+        const inner = JSON.stringify({ [key]: ref });
+        const outer = JSON.stringify({ body: inner });
+        for (const document of [inner, outer, JSON.stringify([outer])]) {
+            assert.deepEqual(findProblems('a.json', document), []);
+        }
+        const yaml = [`${key}: "${ref}"`, `${key}: '${ref.replaceAll("'", "''")}'`].join('\n');
+        assert.deepEqual(findProblems('a.yml', yaml), []);
+    }
+    for (const value of [
+        '${env:ORG_PASSWORD:-dummy}',
+        '${env:ORG_PASSWORD}suffix',
+        '${env:}',
+        "${{ secrets['ORG_PASSWORD'] || 'dummy' }}",
+        "${{ secrets['bad name'] }}",
+        '$!'
+    ]) {
+        assert.deepEqual(findProblems('a.json', JSON.stringify({ [key]: value })), [
+            'a.json:1 인증 정보 값'
+        ]);
+        assert.deepEqual(findProblems('a.yml', `${key}: "${value}"`), ['a.yml:1 인증 정보 값']);
+    }
+});
+
+test('distinguishes UI fields from short credentials and their domain prefixes', () => {
+    const labels = {
+        hasPassword: 'N',
+        showPassword: '보기',
+        passwordLabel: 'Password',
+        hasAccessToken: 'false'
+    };
+    assert.deepEqual(findProblems('a.json', JSON.stringify(labels)), []);
+    for (const [key, value] of Object.entries(labels)) {
+        assert.deepEqual(findProblems('a.yml', `${key}: "${value}"`), []);
+    }
+    for (const key of [
+        'password',
+        'sfPassword',
+        'dbPassword',
+        'org.password',
+        'SF_REFRESH_TOKEN',
+        'SFDX_AUTH_URL',
+        'clientSecret'
+    ]) {
+        assert.deepEqual(findProblems('a.json', JSON.stringify({ [key]: 'x' })), [
+            'a.json:1 인증 정보 값'
+        ]);
+        assert.deepEqual(findProblems('a.yml', `${key}: "x"`), ['a.yml:1 인증 정보 값']);
+    }
+});
+
+test('finds a short credential in twice-encoded JSON and limits further decoding', () => {
+    const inner = `{"${escapeAll('accessToken')}":"!"}`;
+    const wrapped = `{"text":"${escapeAll(inner)}"}`;
+    const twice = JSON.stringify([wrapped]);
+    assert.deepEqual(findProblems('a.json', twice), ['a.json:1 인증 정보 값']);
+    const ref = JSON.stringify({ password: '${env:ORG_PASSWORD}' });
+    assert.deepEqual(findProblems('a.json', JSON.stringify([`{"text":"${escapeAll(ref)}"}`])), []);
+    assert.deepEqual(findProblems('a.json', JSON.stringify([twice])), [
+        'a.json 검사 중단 (내장 JSON 깊이 초과)'
+    ]);
+});
+
+test('scans large strings without regex stack overflow and reports only the field location', () => {
+    const large = 'x '.repeat(4_375_016);
+    const safe = JSON.stringify({ msg: large });
+    assert.equal(Buffer.byteLength(safe), 8_750_042);
+    assert.deepEqual(findProblems('a.json', safe), []);
+    const longUrl = join('force', '://', 'x'.repeat(7000), '@mock');
+    assert.deepEqual(findProblems('a.txt', longUrl), ['a.txt:1 Salesforce 인증 URL']);
+    assert.deepEqual(findProblems('a.json', JSON.stringify({ password: large })), [
+        'a.json:1 인증 정보 값'
+    ]);
+    assert.deepEqual(findProblems('a.json', safe.slice(0, -1)), [
+        'a.json 검사 중단 (JSON 파싱 실패)'
+    ]);
+});
+
+test('bounds JSON size, depth and width before parsing without echoing input', () => {
+    const nest = (n) => '['.repeat(n) + '"dummy"' + ']'.repeat(n);
+    assert.deepEqual(findProblems('a.json', nest(128)), []);
+    assert.deepEqual(findProblems('a.json', nest(100_000)), ['a.json 검사 중단 (JSON 깊이 초과)']);
+    assert.deepEqual(findProblems('a.json', '[' + '1,'.repeat(250_000) + '2]'), [
+        'a.json 검사 중단 (JSON 구조 기호 수 초과)'
+    ]);
+    assert.deepEqual(findProblems('a.json', '"' + 'x'.repeat(16 * 1024 * 1024) + '"'), [
+        'a.json 검사 중단 (파일 크기 초과)'
+    ]);
+});
