@@ -4,48 +4,13 @@
 public with sharing class ApplicationBoardController {
     private static final Integer CARD_LIMIT = 500;
 
-    public class Board {
-        @AuraEnabled
-        public List<Stage> stages = new List<Stage>();
-        @AuraEnabled
-        public List<Card> cards = new List<Card>();
-    }
-
-    public class Stage {
-        @AuraEnabled
-        public String value;
-        @AuraEnabled
-        public String label;
-        @AuraEnabled
-        public Boolean closed;
-        @AuraEnabled
-        public List<String> nextStages;
-    }
-
-    public class Card {
-        @AuraEnabled
-        public Id id;
-        @AuraEnabled
-        public String stage;
-        @AuraEnabled
-        public String companyName;
-        @AuraEnabled
-        public String postingName;
-        @AuraEnabled
-        public String priority;
-        @AuraEnabled
-        public Integer daysInStage;
-        @AuraEnabled
-        public String nextAction;
-        @AuraEnabled
-        public Date nextActionDate;
-        @AuraEnabled
-        public Datetime nextInterviewAt;
-    }
-
     @AuraEnabled
-    public static Board getBoard() {
-        Board board = new Board();
+    public static ApplicationBoardView getBoard() {
+        ApplicationBoardView board = new ApplicationBoardView();
+        board.isMixed = DataOrigin.isMixed();
+        if (board.isMixed) {
+            return board;
+        }
         for (String value : ApplicationStage.PIPELINE) {
             board.stages.add(toStage(value));
         }
@@ -88,8 +53,8 @@ public with sharing class ApplicationBoardController {
         }
     }
 
-    private static Stage toStage(String value) {
-        Stage stage = new Stage();
+    private static BoardStage toStage(String value) {
+        BoardStage stage = new BoardStage();
         stage.value = value;
         stage.label = ApplicationStage.labelOf(value);
         stage.closed = ApplicationStage.isClosed(value);
@@ -97,8 +62,8 @@ public with sharing class ApplicationBoardController {
         return stage;
     }
 
-    private static Card toCard(Application__c app) {
-        Card card = new Card();
+    private static BoardCard toCard(Application__c app) {
+        BoardCard card = new BoardCard();
         card.id = app.Id;
         card.stage = app.Stage__c;
         card.companyName = app.Company_Name__c;
@@ -107,7 +72,8 @@ public with sharing class ApplicationBoardController {
         card.daysInStage = app.Days_In_Stage__c.intValue();
         card.nextAction = app.Next_Action__c;
         card.nextActionDate = app.Next_Action_Date__c;
-        card.nextInterviewAt = app.Interviews__r.isEmpty()
+        card.nextInterviewAt = ApplicationStage.isClosed(app.Stage__c) ||
+            app.Interviews__r.isEmpty()
             ? null
             : app.Interviews__r[0].Scheduled_At__c;
         return card;

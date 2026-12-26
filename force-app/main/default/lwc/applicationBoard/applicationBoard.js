@@ -24,6 +24,14 @@ export default class ApplicationBoard extends NavigationMixin(LightningElement) 
         }
     }
 
+    get isMixed() {
+        return this.board?.isMixed;
+    }
+
+    get isVisible() {
+        return !this.isMixed;
+    }
+
     get pipeline() {
         return this.columns(false);
     }

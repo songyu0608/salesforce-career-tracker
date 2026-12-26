@@ -16,6 +16,7 @@ jest.mock(
 );
 
 const DASHBOARD = {
+    isMixed: false,
     hasDemoData: true,
     activeCount: 7,
     interviewsThisWeek: 2,
@@ -105,6 +106,16 @@ describe('c-career-dashboard', () => {
         getDashboard.mockResolvedValue(EMPTY);
         const withoutDemo = await render();
         expect(withoutDemo.shadowRoot.querySelector('.demo')).toBeNull();
+    });
+
+    it('hides everything and warns when demo and personal data are mixed', async () => {
+        getDashboard.mockResolvedValue({ isMixed: true });
+        const element = await render();
+
+        expect(element.shadowRoot.querySelector('c-mixed-data-notice')).not.toBeNull();
+        expect(element.shadowRoot.querySelector('.demo')).toBeNull();
+        expect(element.shadowRoot.querySelector('c-stage-line')).toBeNull();
+        await expect(element).toBeAccessible();
     });
 
     it('shows interview preparation progress', async () => {

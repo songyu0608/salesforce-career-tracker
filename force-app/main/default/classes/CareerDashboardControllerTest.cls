@@ -4,7 +4,7 @@ private class CareerDashboardControllerTest {
     static void emptyOrgReturnsZeros() {
         CareerTestData.grantAccess();
         System.runAs(new User(Id = UserInfo.getUserId())) {
-            CareerDashboardController.Dashboard dashboard = CareerDashboardController.getDashboard();
+            CareerDashboardView dashboard = CareerDashboardController.getDashboard();
 
             Assert.isFalse(dashboard.hasDemoData);
             Assert.areEqual(0, dashboard.activeCount);
@@ -24,13 +24,13 @@ private class CareerDashboardControllerTest {
             rejected.Stage__c = ApplicationStage.REJECTED;
             update as system rejected;
 
-            CareerDashboardController.Dashboard dashboard = CareerDashboardController.getDashboard();
+            CareerDashboardView dashboard = CareerDashboardController.getDashboard();
 
             Assert.areEqual(3, dashboard.activeCount);
-            CareerDashboardController.Station wishlist = dashboard.stations[0];
-            CareerDashboardController.Station applied = dashboard.stations[2];
-            CareerDashboardController.Station screening = dashboard.stations[3];
-            CareerDashboardController.Station interview = dashboard.stations[4];
+            DashboardStation wishlist = dashboard.stations[0];
+            DashboardStation applied = dashboard.stations[2];
+            DashboardStation screening = dashboard.stations[3];
+            DashboardStation interview = dashboard.stations[4];
             Assert.areEqual(4, wishlist.reachedCount);
             Assert.areEqual(1, wishlist.currentCount);
             Assert.areEqual(3, applied.reachedCount);
@@ -59,13 +59,29 @@ private class CareerDashboardControllerTest {
                 Deadline__c = Date.today().addDays(4)
             );
 
-            CareerDashboardController.Dashboard dashboard = CareerDashboardController.getDashboard();
+            CareerDashboardView dashboard = CareerDashboardController.getDashboard();
 
             Assert.areEqual(1, dashboard.interviewsThisWeek);
             Assert.areEqual(2, dashboard.interviews.size());
             Assert.areEqual(soon.Id, dashboard.interviews[0].id);
             Assert.areEqual(1, dashboard.deadlines.size());
             Assert.areEqual(preparing.Id, dashboard.deadlines[0].applicationId);
+        }
+    }
+
+    @IsTest
+    static void interviewsOfClosedApplicationsAreHidden() {
+        CareerTestData.grantAccess();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Application__c app = CareerTestData.application(ApplicationStage.INTERVIEW);
+            CareerTestData.interview(app.Id, Datetime.now().addDays(1));
+            app.Stage__c = ApplicationStage.WITHDRAWN;
+            update as system app;
+
+            CareerDashboardView dashboard = CareerDashboardController.getDashboard();
+
+            Assert.areEqual(0, dashboard.interviewsThisWeek);
+            Assert.areEqual(0, dashboard.interviews.size());
         }
     }
 
@@ -87,6 +103,22 @@ private class CareerDashboardControllerTest {
             CareerDashboardController.dismissReminder(reminder.Id);
 
             Assert.areEqual(0, CareerDashboardController.getDashboard().reminders.size());
+        }
+    }
+
+    @IsTest
+    static void mixedDataIsNotReturned() {
+        CareerTestData.grantAccess();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            CareerTestData.application(ApplicationStage.APPLIED);
+            DataOrigin.mixedInTest = true;
+
+            CareerDashboardView dashboard = CareerDashboardController.getDashboard();
+
+            Assert.isTrue(dashboard.isMixed);
+            Assert.isNull(dashboard.activeCount);
+            Assert.isNull(dashboard.stations);
+            Assert.isNull(dashboard.deadlines);
         }
     }
 

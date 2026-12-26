@@ -39,3 +39,40 @@ test('reports files that belong in the private folder', () => {
     }
     assert.deepEqual(findProblems('.env.example', ''), []);
 });
+
+test('reports token values stored under a credential key', () => {
+    const lines = [
+        join('"refresh', 'Token": "dummy-value"'),
+        join('"access', '_token" : "dummy-value"'),
+        join('client', "Secret: 'dummy-value'"),
+        join('SF_REFRESH', '_TOKEN=dummy-value'),
+        join('export SFDX_AUTH', '_URL=dummy-value')
+    ];
+    for (const line of lines) {
+        assert.deepEqual(findProblems('config.json', line), ['config.json:1 인증 정보 값'], line);
+    }
+});
+
+test('allows credential keys without a real value', () => {
+    const lines = [
+        '"refreshToken": ""',
+        '"accessToken": "<발급받은 값>"',
+        'SFDX_AUTH_URL=${{ secrets.AUTH_URL }}',
+        'const accessToken = readToken();'
+    ];
+    for (const line of lines) {
+        assert.deepEqual(findProblems('README.md', line), [], line);
+    }
+});
+
+test('reports Salesforce CLI credential files', () => {
+    const files = [
+        '.sf/config.json',
+        'backup/.sfdx/user.json',
+        'authUrl.txt',
+        'sfdx-auth-url.json'
+    ];
+    for (const file of files) {
+        assert.equal(findProblems(file, '').length, 1, file);
+    }
+});

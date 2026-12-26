@@ -70,20 +70,39 @@ private class ReminderTest {
     }
 
     @IsTest
-    static void changingTimeOnSameDayUpdatesMessage() {
+    static void changingTimeOnSameDayAlertsAgain() {
         useRules();
         Application__c app = CareerTestData.application(ApplicationStage.INTERVIEW);
         Interview__c interview = CareerTestData.interview(app.Id, noonIn(1));
-        ReminderService.sync(new Set<Id>{ app.Id }, TODAY);
+        Reminder__c before = ReminderService.sync(new Set<Id>{ app.Id }, TODAY)[0];
+        update as system new Reminder__c(Id = before.Id, Is_Dismissed__c = true);
 
         interview.Scheduled_At__c = noonIn(1).addHours(3);
         update as system interview;
         Integer created = ReminderService.sync(new Set<Id>{ app.Id }, TODAY).size();
 
-        Assert.areEqual(0, created);
-        Assert.isTrue(
-            [SELECT Message__c FROM Reminder__c WITH SYSTEM_MODE].Message__c.contains('15:00')
-        );
+        Assert.areEqual(1, created, '확인한 뒤 시각이 바뀌면 다시 알려야 한다');
+        Reminder__c after = [SELECT Message__c, Is_Dismissed__c FROM Reminder__c WITH SYSTEM_MODE];
+        Assert.isFalse(after.Is_Dismissed__c);
+        Assert.isTrue(after.Message__c.contains('15:00'), after.Message__c);
+        Assert.areEqual(0, ReminderService.sync(new Set<Id>{ app.Id }, TODAY).size());
+    }
+
+    @IsTest
+    static void changingOnlyTheRoundKeepsDismissal() {
+        useRules();
+        Application__c app = CareerTestData.application(ApplicationStage.INTERVIEW);
+        Interview__c interview = CareerTestData.interview(app.Id, noonIn(1));
+        Reminder__c before = ReminderService.sync(new Set<Id>{ app.Id }, TODAY)[0];
+        update as system new Reminder__c(Id = before.Id, Is_Dismissed__c = true);
+
+        interview.Round__c = 'Final';
+        update as system interview;
+
+        Assert.areEqual(0, ReminderService.sync(new Set<Id>{ app.Id }, TODAY).size());
+        Reminder__c after = [SELECT Message__c, Is_Dismissed__c FROM Reminder__c WITH SYSTEM_MODE];
+        Assert.isTrue(after.Is_Dismissed__c);
+        Assert.areNotEqual(before.Message__c, after.Message__c);
     }
 
     @IsTest

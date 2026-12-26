@@ -102,6 +102,11 @@ public with sharing class ApplicationTriggerHandler {
         }
     }
 
+    /** 삭제된 사이에 같은 공고에 새로 지원했을 수 있다. */
+    public static void afterUndelete(List<Application__c> applications) {
+        rejectDuplicates(applications);
+    }
+
     private static String furthestOnInsert(Application__c app) {
         if (app.Stage__c == ApplicationStage.ACCEPTED) {
             return ApplicationStage.OFFER;

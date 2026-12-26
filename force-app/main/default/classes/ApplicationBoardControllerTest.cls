@@ -11,7 +11,7 @@ private class ApplicationBoardControllerTest {
             );
             CareerTestData.interview(app.Id, scheduledAt);
 
-            ApplicationBoardController.Board board = ApplicationBoardController.getBoard();
+            ApplicationBoardView board = ApplicationBoardController.getBoard();
 
             Assert.areEqual(9, board.stages.size());
             Assert.isFalse(board.stages[0].closed);
@@ -20,6 +20,33 @@ private class ApplicationBoardControllerTest {
             Assert.areEqual('테스트 기업', board.cards[0].companyName);
             Assert.areEqual(0, board.cards[0].daysInStage);
             Assert.areEqual(scheduledAt, board.cards[0].nextInterviewAt);
+        }
+    }
+
+    @IsTest
+    static void mixedDataIsNotReturned() {
+        CareerTestData.grantAccess();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            CareerTestData.application(ApplicationStage.APPLIED);
+            DataOrigin.mixedInTest = true;
+
+            ApplicationBoardView board = ApplicationBoardController.getBoard();
+
+            Assert.isTrue(board.isMixed);
+            Assert.areEqual(0, board.cards.size());
+        }
+    }
+
+    @IsTest
+    static void closedCardHidesNextInterview() {
+        CareerTestData.grantAccess();
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            Application__c app = CareerTestData.application(ApplicationStage.INTERVIEW);
+            CareerTestData.interview(app.Id, Datetime.now().addDays(1));
+            app.Stage__c = ApplicationStage.WITHDRAWN;
+            update as system app;
+
+            Assert.isNull(ApplicationBoardController.getBoard().cards[0].nextInterviewAt);
         }
     }
 

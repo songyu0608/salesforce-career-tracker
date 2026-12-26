@@ -46,15 +46,7 @@ function timeIn(days, hour) {
 }
 
 const cards = [
-    [
-        'Interview',
-        'Interview',
-        '샘플클라우드',
-        'Salesforce 개발자',
-        'High',
-        15,
-        { nextInterviewAt: timeIn(2, 15) }
-    ],
+    ['Interview', 'Interview', '샘플클라우드', 'Salesforce 개발자', 'High', 15],
     ['Screening', 'Screening', '샘플클라우드', '플랫폼 엔지니어', 'Medium', 9],
     [
         'Offer',
@@ -65,15 +57,7 @@ const cards = [
         3,
         { nextAction: '처우 조건 회신', nextActionDate: dateIn(2) }
     ],
-    [
-        'Interview',
-        'Interview',
-        '데모테크 컨설팅',
-        'CRM 솔루션 아키텍트',
-        'High',
-        6,
-        { nextInterviewAt: timeIn(5, 11) }
-    ],
+    ['Interview', 'Interview', '데모테크 컨설팅', 'CRM 솔루션 아키텍트', 'High', 6],
     [
         'Preparing',
         'Preparing',
@@ -123,24 +107,52 @@ let reminders = [
     }))
     .sort((left, right) => left.dueDate.localeCompare(right.dueDate));
 
-export const prepItems = [
-    ['사업 내용과 최근 발표 확인', 'Research', true],
-    ['공고 요구 역량과 내 경험 연결하기', 'Research', true],
-    ['1분 자기소개', 'Question', true, '경력 요약, 대표 프로젝트, 지원 이유 순서로 말한다.'],
-    ['이직 사유와 지원 동기', 'Question', true],
-    ['대표 프로젝트의 설계 판단 설명', 'Technical', true],
-    ['역질문 3개 준비', 'Reverse_Question', false],
-    ['접속 환경 또는 이동 경로 확인', 'Logistics', false]
-].map(([Name, Category__c, Is_Done__c, Answer__c], index) => ({
-    Id: `prep-${index}`,
-    Name,
-    Category__c,
-    Is_Done__c,
-    Answer__c,
-    Sort_Order__c: (index + 1) * 10
-}));
+const PREP_TEMPLATE = [
+    ['사업 내용과 최근 발표 확인', 'Research'],
+    ['공고 요구 역량과 내 경험 연결하기', 'Research'],
+    ['1분 자기소개', 'Question', '경력 요약, 대표 프로젝트, 지원 이유 순서로 말한다.'],
+    ['이직 사유와 지원 동기', 'Question'],
+    ['대표 프로젝트의 설계 판단 설명', 'Technical'],
+    ['역질문 3개 준비', 'Reverse_Question'],
+    ['접속 환경 또는 이동 경로 확인', 'Logistics']
+];
+
+const checklist = (doneCount) =>
+    PREP_TEMPLATE.map(([Name, Category__c, Answer__c], index) => ({
+        Id: `prep-${index}`,
+        Name,
+        Category__c,
+        Is_Done__c: index < doneCount,
+        Answer__c,
+        Sort_Order__c: (index + 1) * 10
+    }));
+
+/** 면접 준비 화면에서 여는 면접의 체크리스트. 대시보드의 준비율도 이 목록에서 계산한다. */
+export const prepItems = checklist(5);
+
+const interviews = [
+    {
+        id: INTERVIEW_ID,
+        applicationId: 'application-0',
+        roundLabel: '2차 면접',
+        formatLabel: '대면',
+        scheduledAt: timeIn(2, 15),
+        items: prepItems
+    },
+    {
+        id: 'interview-2',
+        applicationId: 'application-3',
+        roundLabel: '1차 면접',
+        formatLabel: '온라인',
+        scheduledAt: timeIn(5, 11),
+        items: checklist(2)
+    }
+];
 
 const isActive = (card) => !STAGES.find((stage) => stage.value === card.stage).closed;
+const cardOf = (interview) => cards.find((card) => card.id === interview.applicationId);
+/** 종료된 지원의 면접은 레코드가 남아 있어도 일정에 표시하지 않는다. */
+const upcomingInterviews = () => interviews.filter((interview) => isActive(cardOf(interview)));
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
 function stations() {
@@ -163,21 +175,19 @@ function stations() {
 
 export async function getDashboard() {
     return copy({
+        isMixed: false,
         hasDemoData: true,
         activeCount: cards.filter(isActive).length,
-        interviewsThisWeek: 2,
+        interviewsThisWeek: upcomingInterviews().length,
         stations: stations(),
-        interviews: [
-            ['샘플클라우드', '2차 면접', '대면', timeIn(2, 15), 5],
-            ['데모테크 컨설팅', '1차 면접', '온라인', timeIn(5, 11), 2]
-        ].map(([companyName, roundLabel, formatLabel, scheduledAt, prepDone], index) => ({
-            id: `interview-${index + 1}`,
-            companyName,
-            roundLabel,
-            formatLabel,
-            scheduledAt,
-            prepDone,
-            prepTotal: prepItems.length
+        interviews: upcomingInterviews().map((interview) => ({
+            id: interview.id,
+            companyName: cardOf(interview).companyName,
+            roundLabel: interview.roundLabel,
+            formatLabel: interview.formatLabel,
+            scheduledAt: interview.scheduledAt,
+            prepDone: interview.items.filter((item) => item.Is_Done__c).length,
+            prepTotal: interview.items.length
         })),
         deadlines: cards
             .filter((card) => card.deadline && order(card) < 2)
@@ -198,7 +208,16 @@ export async function dismissReminder({ reminderId }) {
 }
 
 export async function getBoard() {
-    return copy({ stages: STAGES, cards });
+    return copy({
+        isMixed: false,
+        stages: STAGES,
+        cards: cards.map((card) => ({
+            ...card,
+            nextInterviewAt: upcomingInterviews().find(
+                ({ applicationId }) => applicationId === card.id
+            )?.scheduledAt
+        }))
+    });
 }
 
 export async function moveStage({ applicationId, toStage }) {

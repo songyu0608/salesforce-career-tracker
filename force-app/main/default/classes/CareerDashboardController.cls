@@ -7,97 +7,15 @@ public with sharing class CareerDashboardController {
     private static final Integer LIST_LIMIT = 5;
     private static final Integer REMINDER_LIMIT = 20;
 
-    public class Dashboard {
-        @AuraEnabled
-        public Boolean hasDemoData;
-        @AuraEnabled
-        public Integer activeCount;
-        @AuraEnabled
-        public Integer interviewsThisWeek;
-        @AuraEnabled
-        public List<Station> stations;
-        @AuraEnabled
-        public List<UpcomingInterview> interviews;
-        @AuraEnabled
-        public List<Deadline> deadlines;
-        @AuraEnabled
-        public List<ReminderItem> reminders;
-    }
-
-    /** 전형 노선도의 역 하나. */
-    public class Station {
-        @AuraEnabled
-        public String stage;
-        @AuraEnabled
-        public String label;
-        /** 지금 이 단계에 있는 지원 수 */
-        @AuraEnabled
-        public Integer currentCount;
-        /** 이 단계까지 도달한 적이 있는 지원 수 */
-        @AuraEnabled
-        public Integer reachedCount;
-        /** 이전 단계 도달 건 중 이 단계까지 온 비율(%). 첫 단계이거나 분모가 0이면 null */
-        @AuraEnabled
-        public Integer passRate;
-        /** 이 단계를 떠날 때까지 걸린 평균 일수. 기록이 없으면 null */
-        @AuraEnabled
-        public Decimal averageDays;
-    }
-
-    public class UpcomingInterview {
-        @AuraEnabled
-        public Id id;
-        @AuraEnabled
-        public String companyName;
-        @AuraEnabled
-        public String roundLabel;
-        @AuraEnabled
-        public String formatLabel;
-        @AuraEnabled
-        public Datetime scheduledAt;
-        @AuraEnabled
-        public Integer prepDone;
-        @AuraEnabled
-        public Integer prepTotal;
-    }
-
-    public class Deadline {
-        @AuraEnabled
-        public Id applicationId;
-        @AuraEnabled
-        public String companyName;
-        @AuraEnabled
-        public String postingName;
-        @AuraEnabled
-        public Date dueDate;
-    }
-
-    public class ReminderItem {
-        @AuraEnabled
-        public Id id;
-        @AuraEnabled
-        public Id targetId;
-        @AuraEnabled
-        public String type;
-        @AuraEnabled
-        public String typeLabel;
-        @AuraEnabled
-        public String message;
-        @AuraEnabled
-        public Date dueDate;
-    }
-
     @AuraEnabled
-    public static Dashboard getDashboard() {
-        Dashboard result = new Dashboard();
-        result.hasDemoData = ![
-                SELECT Id
-                FROM Company__c
-                WHERE Is_Demo__c = TRUE
-                WITH USER_MODE
-                LIMIT 1
-            ]
-            .isEmpty();
+    public static CareerDashboardView getDashboard() {
+        CareerDashboardView result = new CareerDashboardView();
+        result.isMixed = DataOrigin.isMixed();
+        if (result.isMixed) {
+            // 가상 데이터로 오해하고 공유할 수 있으므로 어떤 값도 내려보내지 않는다.
+            return result;
+        }
+        result.hasDemoData = DataOrigin.hasDemoData();
         result.activeCount = [
             SELECT COUNT()
             FROM Application__c
@@ -109,6 +27,7 @@ public with sharing class CareerDashboardController {
             FROM Interview__c
             WHERE
                 Status__c = 'Scheduled'
+                AND Application__r.Is_Active__c = TRUE
                 AND Scheduled_At__c >= :Datetime.now()
                 AND Scheduled_At__c < :Datetime.now().addDays(THIS_WEEK_DAYS)
             WITH USER_MODE
@@ -129,7 +48,7 @@ public with sharing class CareerDashboardController {
         }
     }
 
-    private static List<Station> stations() {
+    private static List<DashboardStation> stations() {
         Map<String, Integer> currentByStage = new Map<String, Integer>();
         for (AggregateResult row : [
             SELECT Stage__c stage, COUNT(Id) total
@@ -160,12 +79,12 @@ public with sharing class CareerDashboardController {
         }
 
         // 뒤 단계까지 간 지원은 앞 단계도 거친 것으로 보고, 뒤에서부터 누적한다.
-        List<Station> result = new List<Station>();
+        List<DashboardStation> result = new List<DashboardStation>();
         Integer reached = 0;
         for (Integer i = ApplicationStage.PIPELINE.size() - 1; i >= 0; i--) {
             String stage = ApplicationStage.PIPELINE[i];
             reached += valueOrZero(furthestByStage.get(stage));
-            Station station = new Station();
+            DashboardStation station = new DashboardStation();
             station.stage = stage;
             station.label = ApplicationStage.labelOf(stage);
             station.currentCount = valueOrZero(currentByStage.get(stage));
@@ -182,8 +101,8 @@ public with sharing class CareerDashboardController {
         return result;
     }
 
-    private static List<UpcomingInterview> interviews() {
-        List<UpcomingInterview> result = new List<UpcomingInterview>();
+    private static List<DashboardInterview> interviews() {
+        List<DashboardInterview> result = new List<DashboardInterview>();
         for (Interview__c interview : [
             SELECT
                 Id,
@@ -196,13 +115,14 @@ public with sharing class CareerDashboardController {
             FROM Interview__c
             WHERE
                 Status__c = 'Scheduled'
+                AND Application__r.Is_Active__c = TRUE
                 AND Scheduled_At__c >= :Datetime.now()
                 AND Scheduled_At__c < :Datetime.now().addDays(LOOKAHEAD_DAYS)
             WITH USER_MODE
             ORDER BY Scheduled_At__c
             LIMIT :LIST_LIMIT
         ]) {
-            UpcomingInterview item = new UpcomingInterview();
+            DashboardInterview item = new DashboardInterview();
             item.id = interview.Id;
             item.companyName = interview.Application__r.Company_Name__c;
             item.roundLabel = PicklistLabels.labelFor(Interview__c.Round__c, interview.Round__c);
@@ -215,8 +135,8 @@ public with sharing class CareerDashboardController {
         return result;
     }
 
-    private static List<Deadline> deadlines() {
-        List<Deadline> result = new List<Deadline>();
+    private static List<DashboardDeadline> deadlines() {
+        List<DashboardDeadline> result = new List<DashboardDeadline>();
         for (Application__c app : [
             SELECT Id, Company_Name__c, Job_Posting__r.Name, Job_Posting__r.Deadline__c
             FROM Application__c
@@ -228,7 +148,7 @@ public with sharing class CareerDashboardController {
             ORDER BY Job_Posting__r.Deadline__c
             LIMIT :LIST_LIMIT
         ]) {
-            Deadline item = new Deadline();
+            DashboardDeadline item = new DashboardDeadline();
             item.applicationId = app.Id;
             item.companyName = app.Company_Name__c;
             item.postingName = app.Job_Posting__r.Name;
@@ -238,8 +158,8 @@ public with sharing class CareerDashboardController {
         return result;
     }
 
-    private static List<ReminderItem> reminders() {
-        List<ReminderItem> result = new List<ReminderItem>();
+    private static List<DashboardReminder> reminders() {
+        List<DashboardReminder> result = new List<DashboardReminder>();
         for (Reminder__c reminder : [
             SELECT Id, Application__c, Interview__c, Type__c, Message__c, Due_Date__c
             FROM Reminder__c
@@ -248,7 +168,7 @@ public with sharing class CareerDashboardController {
             ORDER BY Due_Date__c
             LIMIT :REMINDER_LIMIT
         ]) {
-            ReminderItem item = new ReminderItem();
+            DashboardReminder item = new DashboardReminder();
             item.id = reminder.Id;
             item.targetId = reminder.Interview__c == null
                 ? reminder.Application__c

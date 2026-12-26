@@ -1,12 +1,15 @@
 <template>
     <header class="header">
         <h1 class="headline">전형 보드</h1>
-        <lightning-button
-            variant="brand"
-            label="지원 추가"
-            icon-name="utility:add"
-            onclick={handleNew}
-        ></lightning-button>
+        <template lwc:if={isVisible}>
+            <lightning-button
+                class="new"
+                variant="brand"
+                label="지원 추가"
+                icon-name="utility:add"
+                onclick={handleNew}
+            ></lightning-button>
+        </template>
     </header>
     <template lwc:if={error}>
         <div class="panel" role="alert">
@@ -14,7 +17,10 @@
             <p>{error}</p>
         </div>
     </template>
-    <template lwc:if={board}>
+    <template lwc:if={isMixed}>
+        <c-mixed-data-notice></c-mixed-data-notice>
+    </template>
+    <template lwc:elseif={board}>
         <template lwc:if={isEmpty}>
             <p class="panel">
                 아직 지원이 없습니다. 기업과 채용공고를 등록한 뒤 지원을 추가하면 단계별로

@@ -54,8 +54,50 @@ private class DemoDataServiceTest {
     }
 
     @IsTest
-    static void clearKeepsPersonalData() {
+    static void personalCompanyIsRejectedAfterDemoLoad() {
         DemoDataService.reload();
+        Company__c demo = [SELECT Id FROM Company__c WITH SYSTEM_MODE LIMIT 1];
+
+        List<Database.SaveResult> results = new List<Database.SaveResult>{
+            Database.insert(new Company__c(Name = '일반 기업'), false, AccessLevel.SYSTEM_MODE),
+            Database.update(
+                new Company__c(Id = demo.Id, Is_Demo__c = false),
+                false,
+                AccessLevel.SYSTEM_MODE
+            )
+        };
+
+        for (Database.SaveResult result : results) {
+            Assert.isFalse(result.isSuccess());
+            Assert.isTrue(result.getErrors()[0].getMessage().contains('데모'));
+        }
+    }
+
+    @IsTest
+    static void personalCompanyCannotBeRestoredAfterDemoLoad() {
+        Company__c personal = CareerTestData.company('일반 기업');
+        delete as system personal;
+        DemoDataService.reload();
+
+        try {
+            undelete as system personal;
+            Assert.fail('데모 데이터가 있는데 일반 기업이 복원되었다');
+        } catch (DmlException e) {
+            Assert.isTrue(e.getMessage().contains('데모'), e.getMessage());
+        }
+    }
+
+    @IsTest
+    static void demoCompanyCanBeEdited() {
+        DemoDataService.reload();
+        Company__c demo = [SELECT Id FROM Company__c WITH SYSTEM_MODE LIMIT 1];
+        demo.Notes__c = '가상 메모';
+
+        Assert.isTrue(Database.update(demo, false, AccessLevel.SYSTEM_MODE).isSuccess());
+    }
+
+    @IsTest
+    static void clearKeepsPersonalData() {
         Application__c personal = CareerTestData.application(ApplicationStage.APPLIED);
 
         DemoDataService.clear();

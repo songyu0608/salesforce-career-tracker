@@ -14,6 +14,7 @@ jest.mock('@salesforce/apex/ApplicationBoardController.moveStage', () => ({ defa
 
 const APP_ID = 'a02000000000001AAA';
 const BOARD = {
+    isMixed: false,
     stages: [
         {
             value: 'Applied',
@@ -82,6 +83,15 @@ describe('c-application-board', () => {
         expect(column(element, 'Applied').querySelectorAll('article')).toHaveLength(1);
         expect(column(element, 'Applied').querySelector('.count').textContent).toBe('1');
         expect(column(element, 'Interview').querySelector('.count').textContent).toBe('0');
+    });
+
+    it('hides cards and warns when demo and personal data are mixed', async () => {
+        getBoard.mockResolvedValue({ isMixed: true, stages: [], cards: [] });
+        const element = await render();
+
+        expect(element.shadowRoot.querySelector('c-mixed-data-notice')).not.toBeNull();
+        expect(element.shadowRoot.querySelector('.board')).toBeNull();
+        expect(element.shadowRoot.querySelector('.new')).toBeNull();
     });
 
     it('moves a card dropped on an allowed stage and reloads', async () => {

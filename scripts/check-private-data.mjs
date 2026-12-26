@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const FORBIDDEN_FILES =
-    /^(private|data)\/|\.(csv|xlsx?|key|pem|p12|jks)$|(^|\/)\.env(\.(?!example$)[^/]+)?$/i;
+    /^(private|data)\/|(^|\/)\.sfd?x?\/|auth-?url|\.(csv|xlsx?|key|pem|p12|jks)$|(^|\/)\.env(\.(?!example$)[^/]+)?$/i;
 
 const PATTERNS = [
     [
@@ -20,6 +20,11 @@ const PATTERNS = [
     [
         'Salesforce 조직 주소',
         /https:\/\/[\w-]+(\.[\w-]+)*\.(my\.salesforce|lightning\.force)\.com/i
+    ],
+    [
+        '인증 정보 값',
+        // 키 이름 뒤의 값을 찾는다. <설명>, ${변수}, 함수 호출처럼 실제 값이 아닌 것은 제외한다.
+        /((access|refresh|session)[_-]?token|client[_-]?secret|auth[_-]?url|password)["']?\s*[:=]\s*(["'][^"'<$][^"']{3,}["']|[\w+/=!.:-]{8,}\s*$)/i
     ],
     ['개인 키', /-----BEGIN [A-Z ]*PRIVATE KEY-----/]
 ];

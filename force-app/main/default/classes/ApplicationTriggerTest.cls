@@ -146,6 +146,32 @@ private class ApplicationTriggerTest {
     }
 
     @IsTest
+    static void restoringDuplicateIsRejected() {
+        Application__c deleted = CareerTestData.application(ApplicationStage.APPLIED);
+        delete as system deleted;
+        insert as system new Application__c(
+            Job_Posting__c = deleted.Job_Posting__c,
+            Stage__c = ApplicationStage.APPLIED
+        );
+
+        try {
+            undelete as system deleted;
+            Assert.fail('진행 중인 지원이 있는 공고의 삭제된 지원이 복원되었다');
+        } catch (DmlException e) {
+            Assert.isTrue(e.getMessage().contains('이미 진행 중인 지원'), e.getMessage());
+        }
+        Assert.areEqual(1, [SELECT COUNT() FROM Application__c WITH SYSTEM_MODE]);
+    }
+
+    @IsTest
+    static void restoringOnlyApplicationIsAllowed() {
+        Application__c deleted = CareerTestData.application(ApplicationStage.APPLIED);
+        delete as system deleted;
+
+        Assert.isTrue(Database.undelete(deleted.Id, false, AccessLevel.SYSTEM_MODE).isSuccess());
+    }
+
+    @IsTest
     static void closingDeletesReminders() {
         Application__c app = CareerTestData.application(ApplicationStage.APPLIED);
         insert as system new Reminder__c(

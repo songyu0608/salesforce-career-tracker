@@ -5,7 +5,10 @@
             <p>{error}</p>
         </div>
     </template>
-    <template lwc:if={dashboard}>
+    <template lwc:if={isMixed}>
+        <c-mixed-data-notice></c-mixed-data-notice>
+    </template>
+    <template lwc:elseif={dashboard}>
         <header class="header">
             <div>
                 <h1 class="headline">{headline}</h1>

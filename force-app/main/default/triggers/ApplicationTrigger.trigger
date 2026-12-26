@@ -2,7 +2,8 @@ trigger ApplicationTrigger on Application__c(
     before insert,
     before update,
     after insert,
-    after update
+    after update,
+    after undelete
 ) {
     switch on Trigger.operationType {
         when BEFORE_INSERT {
@@ -16,6 +17,9 @@ trigger ApplicationTrigger on Application__c(
         }
         when AFTER_UPDATE {
             ApplicationTriggerHandler.afterUpdate(Trigger.new, Trigger.oldMap);
+        }
+        when AFTER_UNDELETE {
+            ApplicationTriggerHandler.afterUndelete(Trigger.new);
         }
     }
 }

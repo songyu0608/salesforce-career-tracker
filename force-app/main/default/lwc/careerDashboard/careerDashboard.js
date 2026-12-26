@@ -32,6 +32,10 @@ export default class CareerDashboard extends NavigationMixin(LightningElement) {
         }
     }
 
+    get isMixed() {
+        return this.dashboard?.isMixed;
+    }
+
     get headline() {
         const { activeCount, interviewsThisWeek } = this.dashboard;
         if (activeCount === 0) {

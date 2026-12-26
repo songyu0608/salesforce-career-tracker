@@ -99,7 +99,7 @@ public with sharing class ReminderService {
                     PicklistLabels.labelFor(Interview__c.Round__c, interview.Round__c) +
                     ' ' +
                     interview.Scheduled_At__c.format('M/d HH:mm');
-                plan.add(TYPE_INTERVIEW, interviewDate, message, interview.Id);
+                plan.addInterview(interview, message);
             }
         }
     }
@@ -112,7 +112,7 @@ public with sharing class ReminderService {
             deadline >= plan.today &&
             plan.isWithin(TYPE_DEADLINE, deadline)
         ) {
-            plan.add(TYPE_DEADLINE, deadline, plan.app.Job_Posting__r.Name + ' 지원 마감', null);
+            plan.add(TYPE_DEADLINE, deadline, plan.app.Job_Posting__r.Name + ' 지원 마감');
         }
     }
 
@@ -120,7 +120,7 @@ public with sharing class ReminderService {
     private static void planNextAction(Plan plan) {
         Date dueDate = plan.app.Next_Action_Date__c;
         if (dueDate != null && plan.isWithin(TYPE_NEXT_ACTION, dueDate)) {
-            plan.add(TYPE_NEXT_ACTION, dueDate, plan.app.Next_Action__c, null);
+            plan.add(TYPE_NEXT_ACTION, dueDate, plan.app.Next_Action__c);
         }
     }
 
@@ -137,7 +137,7 @@ public with sharing class ReminderService {
                 ' 단계에서 ' +
                 days +
                 '일 이상 변동 없음';
-            plan.add(TYPE_STALE, staleFrom, message, null);
+            plan.add(TYPE_STALE, staleFrom, message);
         }
     }
 
@@ -158,12 +158,28 @@ public with sharing class ReminderService {
             return days != null && dueDate <= today.addDays(days);
         }
 
-        private void add(String type, Date dueDate, String message, Id interviewId) {
-            Id targetId = interviewId == null ? app.Id : interviewId;
-            String key = String.join(
-                new List<String>{ type, targetId, String.valueOf(dueDate) },
-                '|'
-            );
+        private void add(String type, Date dueDate, String message) {
+            put(type, dueDate, message, null, new List<String>{ app.Id, String.valueOf(dueDate) });
+        }
+
+        /** 같은 날 시각만 바뀌어도 새 알림이 되도록 날짜 대신 시각을 키에 넣는다. */
+        private void addInterview(Interview__c interview, String message) {
+            Datetime scheduledAt = interview.Scheduled_At__c;
+            List<String> keyParts = new List<String>{
+                interview.Id,
+                String.valueOf(scheduledAt.getTime())
+            };
+            put(TYPE_INTERVIEW, scheduledAt.date(), message, interview.Id, keyParts);
+        }
+
+        private void put(
+            String type,
+            Date dueDate,
+            String message,
+            Id interviewId,
+            List<String> keyParts
+        ) {
+            String key = type + '|' + String.join(keyParts, '|');
             remindersByKey.put(
                 key,
                 new Reminder__c(

@@ -12,7 +12,7 @@
         "test": "npm run test:unit && npm run test:scripts",
         "test:unit": "sfdx-lwc-jest",
         "test:unit:coverage": "sfdx-lwc-jest --coverage",
-        "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
+        "test:scripts": "node --test \"scripts/**/*.test.mjs\" \"preview/**/*.test.mjs\"",
         "format": "prettier --write \"**/*.{cls,trigger,css,html,js,mjs,json,md,yml}\"",
         "format:check": "prettier --check \"**/*.{cls,trigger,css,html,js,mjs,json,md,yml}\"",
         "check:private-data": "node scripts/check-private-data.mjs",
