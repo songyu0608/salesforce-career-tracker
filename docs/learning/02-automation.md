@@ -14,6 +14,15 @@ Draft ── 제출 시 입력 불충분 ──→ Draft    (HOLD, 보완 안내
                                           └── 담당자가 반려 ──→ Rejected
 ```
 
+이번 실습은 **제출 한 번에 승인 단계 하나, 내부 사용자 그룹 한 곳, 최초 응답으로 완료**를 가정한다. 여기서 세는 것은 Approval Work Item이다. 알림 수나 연결된 Orchestration Work Item 수는 세지 않는다.
+
+| 북부 심사자 3명으로 구성된 그룹의 응답 방식 | 생성되는 승인 작업 | 단계가 끝나는 조건 |
+| --- | --- | --- |
+| 최초 응답 방식(실습 기본값) | 그룹 공용 1개 | 첫 승인 또는 반려로 끝난다. 같은 작업을 뒤늦게 처리해도 결정을 덮어쓸 수 없다. |
+| 전원 승인 방식(`Require unanimous approval`) | 그룹 상위 1개와 구성원별 하위 3개로 총 4개 | 하위 3개를 모두 승인해야 통과한다. 한 명이 반려하면 남은 대기 작업은 철회되고 단계가 반려된다. |
+
+전원 승인에서 상위 작업은 진행 상황을 집계하고 심사자 3명은 각자 하위 작업에 응답한다. **중복 제출**은 같은 제출 회차에 승인 절차가 두 번 시작된 경우다. 하위 작업이 여러 개라는 이유만으로 중복이라 판단하지 않는다.
+
 R05가 보류된 직후, R03이 제출된 직후, R03의 메모만 다시 저장한 직후를 순서대로 따라가자. 각 단계에서 상태와 새로 생기는 승인 작업 수를 적는다.
 
 <details>
@@ -34,10 +43,23 @@ R05가 보류된 직후, R03이 제출된 직후, R03의 메모만 다시 저장
 | 요구 사항 | 우선 검토할 방법 | 근거와 주의점 |
 | --- | --- | --- |
 | 초안 한 건을 저장할 때 같은 요청의 `Route__c`에 예상 경로만 표시 | 저장 전 레코드 트리거 Flow | 지역을 읽고 Decision으로 분기한 뒤 Assignment로 현재 레코드를 변경한다. 현재 건을 다시 Update할 필요가 없다. 미리 보기는 제출 시 재검증한다. |
-| 사람에게 심사를 맡기고 승인·반려 결과를 기록 | 사용 가능한 환경이라면 Flow Approval Process | 심사 단계에 담당자를 배정하고 결과에 따라 상태를 바꾼다. 지역 그룹과 본부 그룹 중 한 곳만 선택한다. 배정 대상이 없으면 보류한다. |
+| 사람에게 심사를 맡기고 승인·반려 결과를 기록 | 읽기 전용으로 심사를 끝낼 수 있는지 확인한 뒤 Flow Approval Process 채택 여부 결정 | 심사 단계에 그룹을 배정하고 결과에 따라 후속 단계에서 상태를 바꾼다. 지역 그룹과 본부 그룹 중 한 곳만 선택한다. 배정 대상이 없으면 보류한다. |
 | 다수의 접수 채널이 같은 복잡한 규칙을 재사용하고, 일괄 조회·오류 처리·잠금 순서를 직접 제어 | 공통 Apex 서비스 | 입출력과 오류 계약을 명시하고 테스트하기 쉽다. 코드 검토와 유지보수 담당자가 필요하다. |
 
-**이번 요구만 놓고 보면** 한도 비교와 한 단계 심사는 Flow로 시작한다. 입력이 200건이라는 사실만으로 Apex를 선택하지 않는다. 복잡도가 커져 계산을 Apex로 옮긴다면 같은 조건식을 Flow에도 유지하지 않는다. 다음 장의 Apex는 그때의 계산 부분을 읽는 연습이다.
+**한도 비교**는 분기가 단순해 Flow로 시작한다. 한 단계 심사에 Flow Approval Process를 쓸지는 아래 권한 검토를 거쳐 결정한다. 입력이 200건이라는 사실만으로 Apex를 선택하지 않는다. 복잡도가 커져 계산을 Apex로 옮긴다면 같은 조건식을 Flow에도 유지하지 않는다. 다음 장의 Apex는 그때의 계산 부분을 읽는 연습이다.
+
+### 읽기 전용인 심사자는 어느 화면에서 결정할까?
+
+심사팀은 요청을 읽을 수 있지만 편집할 수 없다. 먼저 해당 에디션이 기능을 지원하는지, 심사자가 배정된 그룹에 속하는지, 작업 목록과 판단에 필요한 요청 필드가 보이는지 확인한다. Salesforce는 아래 두 경로에서 배정된 작업을 완료할 때 `Run Flows` 권한을 명시한다.
+
+| 진입 경로 | 실행되는 화면과 조건 | 이 설계의 판단 |
+| --- | --- | --- |
+| 요청 레코드의 Orchestration Work Guide | 승인 단계에 연결한 화면 Flow를 실행한다. 공식 개요는 담당자나 대리인에게 대상 레코드의 **편집 접근**을 전제한다. | 요청 읽기 전용 정책과 맞지 않아 채택하지 않는다. 목록에서 `Related Record` 링크를 열어 Work Guide로 가도 같다. |
+| Approval Work Items 목록에서 배정된 행의 `Review` | 기본 승인 화면 Flow가 열린다. 단계에 연결한 화면 Flow는 실행되지 않는다. Winter ’27부터 작업 탭을 보려면 **Approval Work Item 객체**에 최소 `Read`가 필요하다. | 읽기 전용 유지 가능성을 확인할 **후보**다. 탭이 보이고 `Run Flows`가 있어도 요청 편집 없이 승인·반려가 끝난다고 보장할 수 없다. |
+
+따라서 단계에 연결한 화면에만 필수 검증이나 상태 변경을 두지 않는다. 제출 시 입력과 권한을 검사하고, 승인 단계의 결과에 따라 후속 백그라운드 단계가 요청 상태를 갱신하도록 설계한다. 이때 실행 주체와 쓰기 범위도 점검한다.
+
+**채택 조건**은 [역할별 인수 기준](04-interview.md)을 만족하는 것이다. 현재 목록 경로는 미검증이다. 읽기 전용으로 처리가 불가능하면 도입을 보류하고 채널과 업무 요건을 재검토한다. 이 실습에서는 권한을 늘리거나 다른 채널의 성공을 가정하지 않는다.
 
 **실행 주체도 따진다.** 레코드 트리거 Flow는 공유를 적용하지 않는 시스템 컨텍스트에서 실행된다. 조회할 지역과 쓸 필드를 최소화하고, 제출자가 허용된 지역의 자기 초안을 제출하는지 확인한다. Apex의 `with sharing` 선언은 레코드 공유를 다룬다. 객체 권한과 FLS까지 확인하려면 사용자 요청을 대신하는 조회·저장에 명시적 사용자 모드 등을 검토한다. 사용자가 수정할 수 없는 상태와 확정값은 검증을 거친 승인 처리만 변경하도록 분리한다.
 
@@ -78,6 +100,8 @@ R05가 보류된 직후, R03이 제출된 직후, R03의 메모만 다시 저장
 
 ## Salesforce 공식 자료
 
-- [레코드 트리거 자동화 선택 기준](https://architect.salesforce.com/docs/architect/decision-guides/guide/record-triggered), [승인 단계와 작업 배정](https://help.salesforce.com/s/articleView?id=platform.automate_automated_approvals.htm&language=en_US&type=5)
+- [레코드 트리거 자동화 선택 기준](https://architect.salesforce.com/docs/architect/decision-guides/guide/record-triggered), [Flow 승인 개요와 Work Guide 편집 접근](https://help.salesforce.com/s/articleView?id=platform.automate_automated_approvals.htm&language=en_US&type=5)
+- [승인 작업 배정과 실행 권한](https://help.salesforce.com/s/articleView?id=platform.automate_automated_approvals_build_create_step_to_interact_with_reviewers.htm&language=en_US&type=5), [목록에서 Review와 레코드 열기의 차이](https://help.salesforce.com/s/articleView?id=platform.automated_approvals_complete_approval_work_item_from_list_view.htm&language=en_US&type=5), [Winter ’27 이후 작업 탭 표시 요건](https://help.salesforce.com/s/articleView?id=005461270&language=en_US&type=1)
+- [그룹별 승인 작업과 최초 응답](https://help.salesforce.com/s/articleView?id=platform.automate_automated_approvals_concepts_work_items.htm&language=en_US&type=5), [전원 승인과 후속 단계](https://help.salesforce.com/s/articleView?id=platform.automate_automated_approvals_concepts_approval_step.htm&language=en_US&type=5)
 - [Flow 실행 컨텍스트](https://help.salesforce.com/s/articleView?id=flow_distribute_context.htm&language=en_US&type=5), [Apex 접근 제어](https://developer.salesforce.com/docs/platform/lwc/guide/apex-security)
 - [Apex 컬렉션 일괄 처리](https://trailhead.salesforce.com/content/learn/modules/apex_triggers/apex_triggers_bulk), [실행 컨텍스트와 트랜잭션 한도](https://trailhead.salesforce.com/content/learn/modules/apex_basics_dotnet/execution_context)
