@@ -60,6 +60,52 @@ class MigrationTests(unittest.TestCase):
         replay, created, updated, _ = lab.load(final, retry)
         self.assertEqual((replay, created, updated), (final, [], ["T05"]))
 
+    def test_retry_keeps_source_line_when_parent_disappears(self):
+        ready, held = lab.prepare(lab.TICKETS, self.customers, existing=lab.BEFORE_TICKETS)
+        first, created, updated, failed = lab.load(lab.BEFORE_TICKETS, ready)
+        self.assertEqual((len(lab.TICKETS), len(held), len(ready)), (6, 3, 3))
+        self.assertEqual((len(created), len(updated), len(failed)), (1, 1, 1))
+        self.assertEqual([(row.key, row.source_line) for row in failed], [("T05", 6)])
+
+        retry = lab.retry_rows(failed, {"T05": "완료"})
+        del self.customers["C02"]
+        ready, held = lab.prepare(retry, self.customers, existing=first)
+        self.assertEqual(ready, [])
+        self.assertEqual(held, [(6, retry[0], "부모 미확인 C02")])
+        self.assertEqual(held[0][1].source_line, 6)
+        self.assertNotIn("T05", first)
+
+    def test_normalization_collision_holds_both_spellings(self):
+        for variant in ["t07", " T07 ", " t07 "]:
+            with self.subTest(variant=variant):
+                rows = [
+                    lab.Ticket("T07", "C01", "접수"),
+                    lab.Ticket(variant, "C02", "완료"),
+                    lab.Ticket("T08", "C01", "접수"),
+                ]
+                ready, held = lab.prepare(rows, self.customers)
+                self.assertEqual([row.key for row in ready], ["T08"])
+                self.assertEqual(
+                    [(n, row.key, reason) for n, row, reason in held],
+                    [(1, "T07", "정규화 충돌"), (2, variant, "정규화 충돌")],
+                )
+
+    def test_collision_with_existing_customer_blocks_write(self):
+        rows = [lab.Customer(" c01 ", "초록벨")]
+        ready, held = lab.prepare(rows, existing=lab.BEFORE_CUSTOMERS)
+        self.assertEqual(held, [(1, rows[0], "정규화 충돌")])
+        self.assertEqual(
+            lab.load(lab.BEFORE_CUSTOMERS, ready), (lab.BEFORE_CUSTOMERS, [], [], [])
+        )
+
+    def test_parent_reference_requires_exact_key(self):
+        for key in ["c02", " C02 "]:
+            with self.subTest(key=key):
+                rows = [lab.Ticket("T07", key, "접수")]
+                ready, held = lab.prepare(rows, self.customers)
+                self.assertEqual(ready, [])
+                self.assertEqual(held, [(1, rows[0], f"부모 미확인 {key}")])
+
     def test_same_count_can_hide_wrong_parent_or_status(self):
         before = lab.BEFORE_TICKETS
         for wrong in [lab.Ticket("T01", "C02", "접수"), lab.Ticket("T01", "C01", "완료")]:

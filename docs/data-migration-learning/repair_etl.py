@@ -1,18 +1,23 @@
 """가상 자전거 수리점의 이관 판단 연습. 모든 변경은 메모리 안에서만 일어난다."""
 
-from collections import Counter
-from typing import NamedTuple
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field, replace
+from typing import Optional
 
 
-class Customer(NamedTuple):
+@dataclass(frozen=True)
+class Customer:
     key: str
     nickname: str
 
 
-class Ticket(NamedTuple):
+@dataclass(frozen=True)
+class Ticket:
     key: str
     customer_key: str
     status: str
+    # 원본 행 번호는 추적용이므로 대상의 업무 필드 대조에서 제외한다.
+    source_line: Optional[int] = field(default=None, compare=False)
 
 
 # 기존 대상과 새 원본을 구분한다. 원본은 중복을 잃지 않도록 리스트로 둔다.
@@ -29,15 +34,32 @@ TICKETS = [
 ]
 
 
-def prepare(rows, parents=None):
-    """이번 원본에서 중복된 키는 첫 행까지 모두 보류한다."""
+def review_key(key):
+    """충돌 검토용으로만 양끝 공백과 대소문자 차이를 무시한다."""
+    return key.strip().casefold()
+
+
+def prepare(rows, parents=None, *, existing=()):
+    """원본과 기존 대상에서 표기가 다른 키가 충돌하면 자동 병합을 막는다."""
     counts = Counter(row.key for row in rows)
+    variants = defaultdict(set)
+    for key in set(counts).union(existing):
+        variants[review_key(key)].add(key)
+
     ready, held = [], []
     for number, row in enumerate(rows, start=1):
+        if isinstance(row, Ticket):
+            if row.source_line is None:
+                row = replace(row, source_line=number)
+            else:
+                number = row.source_line
+
         if not row.key.strip():
             reason = "빈 키"
         elif counts[row.key] > 1:
             reason = "키 중복"
+        elif len(variants[review_key(row.key)]) > 1:
+            reason = "정규화 충돌"
         elif parents is not None and row.customer_key not in parents:
             reason = f"부모 미확인 {row.customer_key}"
         else:
@@ -66,7 +88,7 @@ def load(before, ready):
 def retry_rows(failed, approved_status):
     """실패 목록에서 수정값이 확인된 티켓만 꺼내고 부모와 키는 유지한다."""
     return [
-        row._replace(status=approved_status[row.key])
+        replace(row, status=approved_status[row.key])
         for row in failed
         if row.key in approved_status
     ]
@@ -79,7 +101,7 @@ def mismatch_keys(expected, actual):
 
 
 def main():
-    parent_rows, parent_hold = prepare(CUSTOMERS)
+    parent_rows, parent_hold = prepare(CUSTOMERS, existing=BEFORE_CUSTOMERS)
     customers, new, changed, parent_fail = load(BEFORE_CUSTOMERS, parent_rows)
     print(f"고객 {len(BEFORE_CUSTOMERS)} → {len(customers)} | 신규 {new} | 갱신 {changed}")
     expected_customers = {
@@ -90,7 +112,7 @@ def main():
         print("고객 처리 미완료 | 티켓 적재 중단")
         return
 
-    ready, held = prepare(TICKETS, customers)
+    ready, held = prepare(TICKETS, customers, existing=BEFORE_TICKETS)
     print(f"티켓 원본 {len(TICKETS)} | 보류 {len(held)} | 제출 {len(ready)}")
     for number, row, reason in held:
         print(f"  원본 {number}행 {row.key} | {reason}")
@@ -102,7 +124,9 @@ def main():
 
     # 담당자가 원본을 대조해 T05의 올바른 상태를 확인했다고 가정한다.
     retry = retry_rows(failed, {"T05": "완료"})
-    retry_ready, retry_hold = prepare(retry, customers)
+    retry_ready, retry_hold = prepare(retry, customers, existing=first)
+    for number, row, reason in retry_hold:
+        print(f"  재처리 보류 | 원본 {number}행 {row.key} | {reason}")
     final, new, changed, retry_fail = load(first, retry_ready)
     print(f"재처리 티켓 {len(first)} → {len(final)} | 신규 {new} | 갱신 {changed}")
 
