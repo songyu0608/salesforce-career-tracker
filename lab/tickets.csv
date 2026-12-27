@@ -1,0 +1,9 @@
+Ticket__c,Slot__c,Status__c,JoinedAt__c
+T03,A,Waiting,2032-05-10T09:00:00Z
+T07,C,Waiting,2032-05-10T08:30:00Z
+T01,A,Withdrawn,2032-05-10T08:15:00Z
+T06,B,Waiting,
+T04,B,Waiting,2032-05-10T09:10:00Z
+T02,A,Waiting,2032-05-10T09:00:00Z
+T05,B,Waiting,2032-05-10T09:20:00Z
+T08,,Waiting,2032-05-10T08:00:00Z
