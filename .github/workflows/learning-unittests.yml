@@ -1,0 +1,80 @@
+name: Learning unittests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/learning-unittests.yml'
+      - 'lab/**'
+      - 'docs/learning/**'
+      - 'docs/data-migration-learning/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/learning-unittests.yml'
+      - 'lab/**'
+      - 'docs/learning/**'
+      - 'docs/data-migration-learning/**'
+
+permissions:
+  contents: read
+
+jobs:
+  unittest:
+    name: unittest / ${{ matrix.directory }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - directory: lab
+            test: test_preview.py
+          - directory: docs/learning
+            test: test_routing.py
+          - directory: docs/data-migration-learning
+            test: test_repair_etl.py
+    env:
+      SUITE: ${{ matrix.directory }}
+      TEST_FILE: ${{ matrix.test }}
+    steps:
+      - name: Check out only the selected learning directory
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /${{ matrix.directory }}/
+
+      - name: Check whether the test is in this revision
+        id: target
+        shell: bash
+        run: |
+          target="$SUITE/$TEST_FILE"
+          # The index distinguishes an absent test from a broken sparse checkout.
+          tracked=$(git ls-files -- "$target")
+          if [[ -z "$tracked" ]]; then
+            echo "::notice::$target is not in this revision. No tests ran for $SUITE."
+            echo "**미반영** — \`$target\` 없음. 테스트 0건 실행." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ -L "${SUITE%%/*}" || -L "$SUITE" || ! -f "$target" ]]; then
+            echo "::error::Expected a regular file at $target in the sparse checkout."
+            exit 1
+          fi
+          links=$(find "$SUITE" -type l -print -quit)
+          if [[ -n "$links" ]]; then
+            echo "::error::Learning suites must not contain symbolic links."
+            exit 1
+          fi
+          if [[ "$SUITE" == lab && ! -f lab/tickets.csv ]]; then
+            echo "::error::Missing synthetic fixture lab/tickets.csv."
+            exit 1
+          fi
+          echo "present=true" >> "$GITHUB_OUTPUT"
+
+      - name: Run unittest for ${{ matrix.test }}
+        if: steps.target.outputs.present == 'true'
+        working-directory: ${{ matrix.directory }}
+        shell: bash
+        run: env -i PATH=/usr/bin:/bin python3 -B -m unittest -v "$TEST_FILE"
