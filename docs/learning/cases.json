@@ -1,0 +1,14 @@
+{
+  "caps": {"N": 100, "S": 150, "W": null},
+  "requests": [
+    {"key": "R01", "region": "N", "amount": 120},
+    {"key": "R02", "region": "S", "amount": 120},
+    {"key": "R03", "region": "N", "amount": 100},
+    {"key": "R04", "region": "S", "amount": 151},
+    {"key": "R05", "region": "W", "amount": 40},
+    {"key": "R06", "region": "N", "amount": null},
+    {"key": "R07", "region": "S", "amount": 0},
+    {"key": "R08", "region": "N", "amount": 99},
+    {"key": "R09", "region": "S", "amount": 150}
+  ]
+}
