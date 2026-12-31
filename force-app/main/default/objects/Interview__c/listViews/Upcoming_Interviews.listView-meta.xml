@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Upcoming_Interviews</fullName>
+    <columns>NAME</columns>
+    <columns>Application__c</columns>
+    <columns>Round__c</columns>
+    <columns>Scheduled_At__c</columns>
+    <columns>Format__c</columns>
+    <columns>Prep_Rate__c</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>Status__c</field>
+        <operation>equals</operation>
+        <value>Scheduled</value>
+    </filters>
+    <label>예정된 면접</label>
+</ListView>

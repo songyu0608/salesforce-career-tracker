@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Deadline__c</fullName>
+    <inlineHelpText>상시 채용이면 비워 둔다.</inlineHelpText>
+    <label>지원 마감일</label>
+    <type>Date</type>
+</CustomField>

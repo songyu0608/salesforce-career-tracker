@@ -1,0 +1,6 @@
+@import 'c/careerStyles';
+
+.panel {
+    background: var(--urgent-soft);
+    border-color: var(--urgent);
+}

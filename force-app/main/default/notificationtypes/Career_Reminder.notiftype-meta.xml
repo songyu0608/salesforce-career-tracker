@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomNotificationType xmlns="http://soap.sforce.com/2006/04/metadata">
+    <customNotifTypeName>Career_Reminder</customNotifTypeName>
+    <description>면접, 공고 마감, 할 일 기한, 응답 지연 알림</description>
+    <desktop>true</desktop>
+    <masterLabel>이직 활동 알림</masterLabel>
+    <mobile>true</mobile>
+</CustomNotificationType>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Days_In_Previous_Stage__c</fullName>
+    <precision>6</precision>
+    <scale>0</scale>
+    <label>이전 단계 체류일</label>
+    <type>Number</type>
+</CustomField>

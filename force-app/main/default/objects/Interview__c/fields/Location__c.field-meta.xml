@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Location__c</fullName>
+    <length>255</length>
+    <label>장소 또는 접속 주소</label>
+    <type>Text</type>
+</CustomField>

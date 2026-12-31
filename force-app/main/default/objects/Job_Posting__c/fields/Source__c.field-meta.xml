@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Source__c</fullName>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Direct</fullName>
+                <default>false</default>
+                <label>직접 지원</label>
+            </value>
+            <value>
+                <fullName>Job_Site</fullName>
+                <default>false</default>
+                <label>채용 사이트</label>
+            </value>
+            <value>
+                <fullName>Agent</fullName>
+                <default>false</default>
+                <label>에이전트</label>
+            </value>
+            <value>
+                <fullName>Scout</fullName>
+                <default>false</default>
+                <label>스카우트</label>
+            </value>
+            <value>
+                <fullName>Referral</fullName>
+                <default>false</default>
+                <label>추천</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+    <label>유입 경로</label>
+    <type>Picklist</type>
+</CustomField>
