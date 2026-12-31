@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Interviewer_Role__c</fullName>
+    <length>120</length>
+    <inlineHelpText>제3자의 실명 대신 직책만 적는다.</inlineHelpText>
+    <label>면접관 직책</label>
+    <type>Text</type>
+</CustomField>

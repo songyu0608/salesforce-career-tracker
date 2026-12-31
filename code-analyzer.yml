@@ -1,0 +1,9 @@
+# 실행: sf code-analyzer run --workspace force-app --workspace demo-app
+rules:
+    pmd:
+        # 이름만으로 뜻이 드러나는 메서드에는 주석을 강제하지 않는다.
+        ApexDoc:
+            disabled: true
+        # USER_MODE를 쓰는 컨트롤러 테스트에만 runAs를 쓴다.
+        ApexUnitTestClassShouldHaveRunAs:
+            disabled: true

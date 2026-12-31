@@ -1,0 +1,24 @@
+<template>
+    <ol class="line">
+        <template for:each={stops} for:item="stop">
+            <li key={stop.stage} class="station" data-stage={stop.stage}>
+                <span class="slds-assistive-text">{stop.description}</span>
+                <span class="track" aria-hidden="true">
+                    <template lwc:if={stop.hasRate}>
+                        <span class="rate">{stop.rateText}</span>
+                    </template>
+                    <template lwc:if={stop.occupied}>
+                        <span class="stop stop_occupied">{stop.currentCount}</span>
+                    </template>
+                    <template lwc:else>
+                        <span class="stop stop_empty"></span>
+                    </template>
+                </span>
+                <span class="name" aria-hidden="true">
+                    <span class="label">{stop.label}</span>
+                    <span class="soft">{stop.daysText}</span>
+                </span>
+            </li>
+        </template>
+    </ol>
+</template>

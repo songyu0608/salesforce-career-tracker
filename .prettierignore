@@ -1,0 +1,10 @@
+node_modules/
+coverage/
+preview/dist/
+package-lock.json
+
+# main의 독립 Python 실습은 원래 표와 들여쓰기를 유지한다.
+.github/workflows/learning-unittests.yml
+docs/0*.md
+docs/learning/
+docs/data-migration-learning/
